@@ -1,0 +1,3 @@
+e1d8c99c86f13b9186c0971e68e371d62492ac5df4f220fd3023bc60bd85a60c  releases/ZoteroPlugin_0122.xpi
+d7eb47b969cd1cb135052202134440fed7b5bdded0e14cec0ad5e6b04a83f6be  releases/Zotero_Local_AI_Dictionary_0.1.22_Release.zip
+502c05b6e24134c128ede214ba2a7b10184f6e6c832b2cdd8741f9221211089f  releases/zotero-local-ai-dictionary-source-0.1.22.zip

@@ -1,0 +1,178 @@
+#zlai-pref-root {
+  display: block;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--zlai-bg, #282c34);
+  color: var(--zlai-fg, #abb2bf);
+  border: 1px solid var(--zlai-border, #3e4451);
+}
+
+#zlai-pref-root[data-theme="one-dark-pro"] {
+  --zlai-bg: #282c34;
+  --zlai-surface: #21252b;
+  --zlai-input: #1e2228;
+  --zlai-fg: #abb2bf;
+  --zlai-muted: #7f848e;
+  --zlai-border: #3e4451;
+  --zlai-accent: #61afef;
+  --zlai-accent-fg: #18202a;
+}
+
+#zlai-pref-root[data-theme="dracula-official"] {
+  --zlai-bg: #282a36;
+  --zlai-surface: #21222c;
+  --zlai-input: #1e1f29;
+  --zlai-fg: #f8f8f2;
+  --zlai-muted: #a8a8b3;
+  --zlai-border: #44475a;
+  --zlai-accent: #bd93f9;
+  --zlai-accent-fg: #282a36;
+}
+
+#zlai-pref-root[data-theme="github-theme"] {
+  --zlai-bg: #0d1117;
+  --zlai-surface: #161b22;
+  --zlai-input: #0d1117;
+  --zlai-fg: #e6edf3;
+  --zlai-muted: #8b949e;
+  --zlai-border: #30363d;
+  --zlai-accent: #2f81f7;
+  --zlai-accent-fg: #ffffff;
+}
+
+#zlai-pref-root groupbox {
+  background: transparent;
+  color: inherit;
+  border: 0;
+}
+#zlai-pref-root h2,
+#zlai-pref-root h3,
+#zlai-pref-root label {
+  color: var(--zlai-fg);
+}
+#zlai-pref-root h2 { text-align: center; margin: 4px 0 14px; }
+#zlai-pref-root h3 {
+  margin: 20px 0 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--zlai-border);
+}
+#zlai-pref-root p { color: var(--zlai-muted); line-height: 1.5; }
+#zlai-pref-root input,
+#zlai-pref-root select,
+#zlai-pref-root textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 9px;
+  border: 1px solid var(--zlai-border);
+  border-radius: 6px;
+  background: var(--zlai-input);
+  color: var(--zlai-fg);
+}
+#zlai-pref-root textarea { min-height: 84px; }
+#zlai-pref-root button {
+  display: block;
+  min-width: 150px;
+  margin: 4px auto;
+  padding: 7px 14px;
+  border: 1px solid var(--zlai-accent);
+  border-radius: 6px;
+  background: var(--zlai-surface);
+  color: var(--zlai-fg);
+  text-align: center;
+  cursor: pointer;
+}
+#zlai-pref-root button:hover:not(:disabled) {
+  background: var(--zlai-accent);
+  color: var(--zlai-accent-fg);
+}
+#zlai-pref-root button:disabled { opacity: .55; cursor: wait; }
+
+.zlai-pref-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 280px) minmax(260px, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  margin: 8px 0 14px;
+}
+.zlai-pref-grid input,
+.zlai-pref-grid select,
+#zlai-summary-prompt { width: 100%; box-sizing: border-box; }
+#zlai-summary-prompt { margin-top: 6px; }
+.zlai-hint { opacity: .85; font-size: .9em; }
+
+.zlai-theme-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 230px) minmax(260px, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  max-width: 760px;
+  margin: 10px auto 16px;
+}
+
+.zlai-pref-path-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 230px) minmax(260px, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+  margin: 8px 0;
+}
+.zlai-pref-path-grid input,
+.zlai-pref-path-grid select { width: 100%; box-sizing: border-box; }
+.zlai-path-row {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.zlai-path-row input { width: 100%; min-width: 0; }
+.zlai-key-control {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.zlai-key-control input { width: 100%; min-width: 0; }
+.zlai-key-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 12px;
+  font-size: .9em;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.zlai-model-actions,
+.zlai-pref-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 10px auto 14px;
+  text-align: center;
+}
+.zlai-model-actions span,
+.zlai-pref-actions span {
+  display: block;
+  margin: 4px auto;
+  color: var(--zlai-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.zlai-pref-actions {
+  padding-top: 12px;
+  border-top: 1px solid var(--zlai-border);
+}
+
+@media (max-width: 680px) {
+  .zlai-pref-grid,
+  .zlai-pref-path-grid,
+  .zlai-theme-row { grid-template-columns: 1fr; }
+  #zlai-pref-root label { text-align: center; }
+}

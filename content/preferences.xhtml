@@ -1,0 +1,74 @@
+<vbox id="zlai-pref-root" onload="ZoteroLocalAIDictionaryPreferences.init(window)">
+<groupbox>
+  <label><html:h2>本地 AI 与词典设置</html:h2></label>
+  <html:p>Free Dict 提供英语词条释义、音标、例句和词汇关系；韦氏 Thesaurus 使用 Collegiate Thesaurus API。本地翻译和总结通过本机 llama.cpp 与 GGUF 模型运行，不需要云端 API。API 密钥由 Zotero 本地首选项保存；Zotero 首选项并非专用加密保险库，请勿在共享电脑上保存不希望其他本机账户读取的密钥。</html:p>
+  <html:h3>界面主题</html:h3>
+  <html:p>主题会同时应用于本设置页和 PDF 选区浮窗。选择后立即预览并自动保存。</html:p>
+  <html:div class="zlai-theme-row">
+    <html:label for="zlai-theme">主题配色</html:label>
+    <html:select id="zlai-theme">
+      <html:option value="one-dark-pro">One Dark Pro</html:option>
+      <html:option value="dracula-official">Dracula Official</html:option>
+      <html:option value="github-theme">GitHub Theme</html:option>
+    </html:select>
+  </html:div>
+  <html:h3>韦氏词典</html:h3>
+  <html:p>Dictionary 和 Thesaurus 是两个独立产品，必须填写对应产品各自签发的 API Key；只启用其中一个也可以。不要把 Dictionary Key 填入 Thesaurus 栏，反之亦然。官方免费 API 仅限非商业用途，每个 Key 每日最多 1,000 次请求；查询结果会按官方品牌规范加载 Merriam-Webster 标志；若外部图片无法加载，不会显示破损图片的替代文字。</html:p>
+  <html:div class="zlai-pref-grid">
+    <html:label for="zlai-mw-dict">Collegiate Dictionary API Key</html:label>
+    <html:div class="zlai-key-control"><html:input id="zlai-mw-dict" type="password" autocomplete="off"/><html:button id="zlai-test-mw-dict" type="button">测试 Dictionary Key</html:button></html:div>
+    <html:label for="zlai-mw-thes">Collegiate Thesaurus API Key</html:label>
+    <html:div class="zlai-key-control"><html:input id="zlai-mw-thes" type="password" autocomplete="off"/><html:button id="zlai-test-mw-thes" type="button">测试 Thesaurus Key</html:button></html:div>
+  </html:div>
+  <html:div class="zlai-key-status"><html:span id="zlai-mw-dict-status" role="status"></html:span><html:span id="zlai-mw-thes-status" role="status"></html:span></html:div>
+  <html:h3>本地模型：段落翻译</html:h3>
+  <html:p>这里不填写 API 地址或 API Key。选择本机 llama.cpp 可执行文件和对应 GGUF 模型；点击“启动”或第一次使用“段落翻译”时，插件会按 Local Model Launcher 的方式启动服务。支持 llama.exe serve 和 llama-server.exe 两种启动形式。</html:p>
+  <html:div class="zlai-pref-path-grid">
+    <html:label for="zlai-trans-exe">llama.cpp 程序</html:label>
+    <html:div class="zlai-path-row"><html:input id="zlai-trans-exe" type="text"/><html:button id="zlai-browse-trans-exe" type="button">浏览…</html:button></html:div>
+    <html:label for="zlai-trans-gguf">翻译 GGUF 模型</html:label>
+    <html:div class="zlai-path-row"><html:input id="zlai-trans-gguf" type="text"/><html:button id="zlai-browse-trans-gguf" type="button">浏览…</html:button></html:div>
+    <html:label for="zlai-trans-port">服务端口</html:label>
+    <html:input id="zlai-trans-port" type="number" min="1" max="65535"/>
+    <html:label for="zlai-trans-mode">模型任务格式</html:label>
+    <html:select id="zlai-trans-mode"><html:option value="plamo_pfml3">PLaMo-3-Translate（PFML3）</html:option><html:option value="openai_chat">通用 Instruct / Chat 模型</html:option></html:select>
+    <html:label for="zlai-trans-args">附加启动参数</html:label>
+    <html:input id="zlai-trans-args" type="text"/>
+  </html:div>
+  <html:div class="zlai-model-actions">
+    <html:button id="zlai-start-translation" type="button">启动翻译模型</html:button>
+    <html:button id="zlai-stop-translation" type="button">停止翻译模型</html:button>
+    <html:span id="zlai-trans-status" role="status">尚未启动</html:span>
+  </html:div>
+  <html:label for="zlai-trans-target">目标语言代码</html:label>
+  <html:input id="zlai-trans-target" type="text" value="zh"/>
+  <html:p class="zlai-hint">默认端口 8090。默认启动参数与 Local Model Launcher 1.6.6 相同：--jinja --no-prefill-assistant --skip-chat-parsing。PLaMo 模式自动使用 llama.cpp 的 /v1/completions，不需要手工填写 URL。</html:p>
+
+  <html:h3>本地模型：段落总结</html:h3>
+  <html:p>总结使用独立的通用 Instruct / Chat GGUF 模型，不需要 API 地址或 API Key。插件会按以下可执行文件和模型文件自动启动另一个 llama.cpp 服务。</html:p>
+  <html:div class="zlai-pref-path-grid">
+    <html:label for="zlai-summary-exe">llama.cpp 程序</html:label>
+    <html:div class="zlai-path-row"><html:input id="zlai-summary-exe" type="text"/><html:button id="zlai-browse-summary-exe" type="button">浏览…</html:button></html:div>
+    <html:label for="zlai-summary-gguf">总结 GGUF 模型</html:label>
+    <html:div class="zlai-path-row"><html:input id="zlai-summary-gguf" type="text"/><html:button id="zlai-browse-summary-gguf" type="button">浏览…</html:button></html:div>
+    <html:label for="zlai-summary-port">服务端口</html:label>
+    <html:input id="zlai-summary-port" type="number" min="1" max="65535"/>
+    <html:label for="zlai-summary-args">附加启动参数</html:label>
+    <html:input id="zlai-summary-args" type="text"/>
+  </html:div>
+  <html:div class="zlai-model-actions">
+    <html:button id="zlai-start-summary" type="button">启动总结模型</html:button>
+    <html:button id="zlai-stop-summary" type="button">停止总结模型</html:button>
+    <html:span id="zlai-summary-status" role="status">尚未启动</html:span>
+  </html:div>
+  <html:label for="zlai-summary-prompt">总结系统提示词</html:label>
+  <html:textarea id="zlai-summary-prompt" rows="4"></html:textarea>
+  <html:p class="zlai-hint">默认端口 8091。模型可与翻译模型使用同一个 llama.exe，但应选择单独的 GGUF 文件。翻译和总结服务分别按需启动；按钮首次使用时也会自动启动对应模型。插件关闭/卸载时会停止由插件自己启动的模型进程，不会停止已经由其他程序启动的服务。</html:p>
+
+  <html:div class="zlai-pref-actions">
+    <html:button id="zlai-save" type="button">保存设置</html:button>
+    <html:button id="zlai-reset" type="button">恢复本地模型默认路径</html:button>
+    <html:span id="zlai-pref-status" role="status"></html:span>
+  </html:div>
+</groupbox>
+</vbox>

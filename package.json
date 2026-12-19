@@ -1,0 +1,10 @@
+{
+  "name": "zotero-local-ai-dictionary",
+  "version": "0.1.22",
+  "private": true,
+  "description": "Zotero 7-10 restartless plugin: Merriam-Webster Collegiate Dictionary and Thesaurus, Free Dict, themes, and local llama.cpp GGUF tools with longer inference timeouts.",
+  "scripts": {
+    "build": "python build.py",
+    "test:smoke": "node tests/smoke.js && node tests/bootstrap-smoke.js && node tests/loader-smoke.js && node tests/service-smoke.js && node tests/model-launcher-smoke.js && node tests/preferences-smoke.js && node tests/restartless-lifecycle.js"
+  }
+}

@@ -1,0 +1,14 @@
+pref("extensions.zotero.localAIDictionary.theme", "one-dark-pro");
+pref("extensions.zotero.localAIDictionary.mwDictionaryKey", "");
+pref("extensions.zotero.localAIDictionary.mwThesaurusKey", "");
+pref("extensions.zotero.localAIDictionary.translationExePath", "");
+pref("extensions.zotero.localAIDictionary.translationGGUFPath", "");
+pref("extensions.zotero.localAIDictionary.translationPort", "8090");
+pref("extensions.zotero.localAIDictionary.translationExtraArgs", "");
+pref("extensions.zotero.localAIDictionary.translationMode", "plamo_pfml3");
+pref("extensions.zotero.localAIDictionary.translationTarget", "zh");
+pref("extensions.zotero.localAIDictionary.summaryExePath", "");
+pref("extensions.zotero.localAIDictionary.summaryGGUFPath", "");
+pref("extensions.zotero.localAIDictionary.summaryPort", "8091");
+pref("extensions.zotero.localAIDictionary.summaryExtraArgs", "");
+pref("extensions.zotero.localAIDictionary.summaryPrompt", "请提炼中心论点、关键论据、重要概念及结论。不要逐句翻译，不要按原文顺序逐句复述，不要输出全文译文。保留重要术语、数字、公式和引用，不添加原文没有的信息。\n\n");

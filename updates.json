@@ -1,0 +1,19 @@
+{
+  "addons": {
+    "zotero-local-ai-dictionary@openai.local": {
+      "updates": [
+        {
+          "version": "0.1.22",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0122.xpi",
+          "update_hash": "sha256:e1d8c99c86f13b9186c0971e68e371d62492ac5df4f220fd3023bc60bd85a60c",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "7.0",
+              "strict_max_version": "10.0.*"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

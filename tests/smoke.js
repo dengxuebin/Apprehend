@@ -1,0 +1,115 @@
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
+assert.strictEqual(manifest.version, '0.1.22');
+assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
+assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
+assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
+const mainSource = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'main.js'), 'utf8');
+assert(mainSource.includes('https://www.youdao.com/w/'), 'Youdao must use the no-key web dictionary endpoint');
+assert(!mainSource.includes('https://openapi.youdao.com/v2/dict'), 'Youdao button must not require Zhiyun API keys');
+assert(mainSource.includes('当前任务是【总结】，不是翻译'), 'Summary prompt must explicitly request summarization');
+assert(mainSource.includes('const DEFAULT_REQUEST_TIMEOUT_MS = 20000;'), 'Ordinary service requests must keep the 20-second default timeout');
+assert(mainSource.includes('const LOCAL_TRANSLATION_TIMEOUT_MS = 180000;'), 'Local translation must use a 180-second timeout');
+assert(mainSource.includes('const LOCAL_SUMMARY_TIMEOUT_MS = 300000;'), 'Local summary must use a 300-second timeout');
+assert(mainSource.includes('模型可能仍在加载或生成'), 'Local model timeout errors must explain that inference may still be running');
+assert(mainSource.includes('llama.cpp OpenAI-compatible completion route is /v1/completions'), 'PLaMo must use llama.cpp OpenAI completions route');
+assert(mainSource.includes('logo.alt = ""'), 'Merriam-Webster logo must not expose wrapped alt text if its image fails');
+assert(mainSource.includes('logo.onerror = () => { logo.style.display = "none"; }'), 'Failed Merriam-Webster logo must be hidden instead of showing a broken-image placeholder');
+assert(!mainSource.includes('logo.alt = "Merriam-Webster"'), 'Merriam-Webster name must not appear as broken image alt text');
+assert(mainSource.includes('startModel: startModelService'), 'Local model start API should be exposed to settings');
+assert(mainSource.includes('https://api.dictionaryapi.dev/api/v2/entries/en/'), 'Free button must follow the zotero-pdf-translate FreeDictionaryAPI endpoint');
+assert(mainSource.includes('词头校验失败'), 'Free button must reject mismatched API headwords');
+assert(!mainSource.includes('doc.createElement("iframe")'), 'Free button must render a structured dictionary result, not an embedded web page');
+assert(manifest.applications.zotero.update_url.startsWith('https://'));
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag;
+    this.children = [];
+    this.attributes = {};
+    this.listeners = {};
+    this.style = {};
+    this.textContent = '';
+  }
+  setAttribute(k, v) { this.attributes[k] = String(v); }
+  getAttribute(k) { return this.attributes[k] || null; }
+  appendChild(child) { this.children.push(child); return child; }
+  addEventListener(type, cb) { this.listeners[type] = cb; }
+  querySelectorAll(selector) {
+    const found = [];
+    const visit = (node) => {
+      for (const child of node.children) {
+        if (selector === 'button[data-zlai-action]' && child.tagName === 'button' && child.attributes['data-zlai-action']) found.push(child);
+        visit(child);
+      }
+    };
+    visit(this);
+    return found;
+  }
+  replaceChildren(...children) { this.children = children; }
+}
+
+const readerHandlers = new Map();
+const prefs = {};
+const context = {
+  crypto: globalThis.crypto,
+  TextEncoder,
+  URLSearchParams,
+  rootURI: 'file:///addon/',
+  Zotero: {
+    initializationPromise: Promise.resolve(),
+    uiReadyPromise: new Promise(() => {}), // Must not block plugin startup
+    Reader: {
+      registerEventListener(type, handler, pluginID) { readerHandlers.set(type, handler); assert(['renderTextSelectionPopup', 'renderToolbar'].includes(type)); assert(pluginID.includes('zotero-local-ai-dictionary')); },
+      unregisterEventListener(type) { readerHandlers.delete(type); },
+    },
+    PreferencePanes: { async register() { return true; }, unregister() {} },
+    Prefs: { get(key) { return prefs[key]; }, set(key, value) { prefs[key] = value; } },
+    debug() {},
+    HTTP: { async request(method, url, options) {
+      if (url.endsWith('/health')) return { status: 200, response: { status: 'ok' } };
+      if (url.includes('www.youdao.com/w/')) return { status: 200, response: '<div id="phrsListTab"><div>英 [ˈwɜːd]</div><div>n. 词语；单词</div></div><div id="webTrans" class="trans-wrapper trans-tab">' };
+      if (url.includes('dictionaryapi.com')) return { status: 200, response: [{ hwi: { hw: 'word', prs: [{ ipa: 'wɜːrd' }] }, fl: 'noun', shortdef: ['a unit of language'] }] };
+      if (url.includes('/v1/completions')) return { status: 200, response: { choices: [{ text: '这是译文。' }] } };
+      if (url.includes('/chat/completions')) return { status: 200, response: { choices: [{ message: { content: '这是摘要。' } }] } };
+      throw new Error('Unexpected URL in smoke test: ' + url);
+    } },
+  },
+};
+vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'content/main.js'), 'utf8'), context);
+(async () => {
+  await Promise.race([context.LocalAIDictionary.startup(), new Promise((_, reject) => setTimeout(() => reject(new Error('startup blocked on uiReadyPromise')), 500))]);
+  assert.strictEqual(typeof readerHandlers.get('renderTextSelectionPopup'), 'function');
+  assert.strictEqual(typeof readerHandlers.get('renderToolbar'), 'function');
+  const appended = [];
+  const doc = { createElement: (tag) => new FakeElement(tag) };
+  readerHandlers.get('renderTextSelectionPopup')({ params: { annotation: { text: 'This is selected text.' } }, reader: {}, doc, append: (node) => appended.push(node) });
+  assert.strictEqual(appended.length, 1);
+  const buttons = appended[0].querySelectorAll('button[data-zlai-action]');
+  assert.deepStrictEqual(buttons.map((b) => b.textContent), ['有道', 'Free Dict', '韦氏', '段落翻译', '段落总结']);
+  assert(buttons.every(button => button.attributes.style.includes("text-align:center")), 'Every reader action button should center its label');
+  assert(appended[0].attributes.style.includes("#282c34"), 'Default reader popup should use One Dark Pro colors');
+  assert(appended[0].children[0].attributes.style.includes('justify-content:center') && appended[0].children[1].attributes.style.includes('justify-content:center'), 'Both reader button rows should be centered');
+  const appended2 = [];
+  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Second selected text.' }, reader: {}, doc, append: (node) => appended2.push(node) });
+  assert.strictEqual(appended2.length, 1, 'annotation.text event shape should also render the popup');
+  const toolbarNodes = [];
+  readerHandlers.get('renderToolbar')({ doc, append: (node) => toolbarNodes.push(node) });
+  assert.strictEqual(toolbarNodes.length, 1);
+  assert.strictEqual(toolbarNodes[0].textContent, 'AI词典已加载');
+  prefs['extensions.zotero.localAIDictionary.theme'] = 'dracula-official';
+  const draculaNodes = [];
+  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Theme preview' }, reader: {}, doc, append: node => draculaNodes.push(node) });
+  assert(draculaNodes[0].attributes.style.includes('#282a36'), 'Dracula Official preference should change reader popup palette');
+  prefs['extensions.zotero.localAIDictionary.theme'] = 'github-theme';
+  const githubNodes = [];
+  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'GitHub theme preview' }, reader: {}, doc, append: node => githubNodes.push(node) });
+  assert(githubNodes[0].attributes['data-zlai-theme'] === 'github-theme', 'GitHub Theme should be selected by stored preference');
+  assert(githubNodes[0].attributes.style.includes('#0d1117'), 'GitHub Theme should apply GitHub dark background to the reader popup');
+  assert(githubNodes[0].attributes.style.includes('#2f81f7'), 'GitHub Theme should apply GitHub blue accent to the reader popup');
+  await context.LocalAIDictionary.shutdown();
+  console.log('Smoke test passed: selection popup injects all five buttons.');
+})().catch((error) => { console.error(error); process.exit(1); });
+

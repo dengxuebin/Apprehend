@@ -1,0 +1,121 @@
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parent
+DIST = ROOT / "dist"
+XPI_NAME = "ZoteroPlugin_0122.xpi"
+INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
+
+
+def add_path(archive: ZipFile, path: Path, base: Path) -> None:
+    if path.is_file():
+        archive.write(path, path.relative_to(base).as_posix())
+        return
+    for child in sorted(path.rglob("*")):
+        if child.is_file():
+            archive.write(child, child.relative_to(base).as_posix())
+
+
+def validate_manifest() -> None:
+    import json
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("version") != "0.1.22":
+        raise SystemExit("manifest.json version must be 0.1.22")
+    zotero = manifest.get("applications", {}).get("zotero", {})
+    required = ("id", "update_url", "strict_min_version", "strict_max_version")
+    missing = [key for key in required if not zotero.get(key)]
+    if missing:
+        raise SystemExit(f"manifest.json missing required applications.zotero fields: {', '.join(missing)}")
+    if not zotero["update_url"].startswith("https://"):
+        raise SystemExit("applications.zotero.update_url must use HTTPS")
+    preferences = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")
+    if "translationUrl" in preferences or "summaryUrl" in preferences:
+        raise SystemExit("Local translation/summary preferences must use executable and GGUF paths, not API URLs")
+    if 'onload="ZoteroLocalAIDictionaryPreferences.init(window)"' not in preferences:
+        raise SystemExit("Preference pane root must initialize after its XHTML fragment is inserted")
+    preference_script = (ROOT / "content" / "preferences.js").read_text(encoding="utf-8")
+    if "ZoteroLocalAIDictionaryPreferences = { init }" not in preference_script:
+        raise SystemExit("Preference script must expose the window-level pane initializer")
+    main_source = (ROOT / "content" / "main.js").read_text(encoding="utf-8")
+    for required in ("translationExePath", "translationGGUFPath", "summaryExePath", "summaryGGUFPath"):
+        if required not in main_source:
+            raise SystemExit(f"Missing local model path preference: {required}")
+    for required in ("freeDictionaryLookup", "wiktionaryDefinitionFallback", "formatWiktionaryDefinitionPayload", "normalizeDictionaryHeadword", "formatFreeDictionaryEntry", "latestDictionaryLookupSequence", "formatMWDefinitionTree", "sim_list", "syn_list", "cleanMWMarkup", "supplementalExamples", "entry.quotes", "Recent Examples on the Web"):
+        if required not in main_source:
+            raise SystemExit(f"Missing 0.1.15 dictionary feature: {required}")
+    if "https://api.dictionaryapi.dev/api/v2/entries/en/" not in main_source:
+        raise SystemExit("The Free button must use the same Free Dictionary API endpoint as zotero-pdf-translate")
+    free_formatter = main_source[main_source.index("function formatFreeDictionaryEntry"):main_source.index("async function wiktionaryDefinitionFallback")]
+    for forbidden in ("来源：Wiktionary", "许可：", "数据接口：", "CC BY-SA 3.0"):
+        if forbidden in free_formatter:
+            raise SystemExit(f"Free Dict result must not display attribution/interface field: {forbidden}")
+    if 'free: "Free Dict（Wiktionary）"' in main_source:
+        raise SystemExit("Free Dict action label must not append a Wiktionary source tag")
+    if 'doc.createElement("iframe")' in main_source:
+        raise SystemExit("The Free Dictionary action must render structured API text, not embed a website")
+    if "entry.word" not in main_source or "词头校验失败" not in main_source:
+        raise SystemExit("The Free Dictionary response must be checked against the requested headword")
+    if "/api/rest_v1/page/definition/" not in main_source:
+        raise SystemExit("The Free Dictionary 404 fallback must use Wiktionary official definition endpoint")
+    if "dictionaryapi.com 连通性" in main_source:
+        raise SystemExit("Generic request errors must not incorrectly point all services at dictionaryapi.com")
+    if '"Free Dict"' not in main_source or 'free: "Free Dict' not in main_source:
+        raise SystemExit("Reader action must be labelled Free Dict")
+    for theme_id in ('one-dark-pro', 'dracula-official', 'github-theme'):
+        if theme_id not in main_source:
+            raise SystemExit(f"Missing UI theme palette: {theme_id}")
+    if 'zlai-theme' not in preferences or any(label not in preferences for label in ('One Dark Pro', 'Dracula Official', 'GitHub Theme')):
+        raise SystemExit("Preference pane must expose all three theme choices")
+    preference_css = (ROOT / "content" / "preferences.css").read_text(encoding="utf-8")
+    if '#zlai-pref-root[data-theme="github-theme"]' not in preference_css:
+        raise SystemExit("GitHub Theme settings palette is missing")
+    preference_css = (ROOT / "content" / "preferences.css").read_text(encoding="utf-8")
+    if "margin: 4px auto" not in preference_css:
+        raise SystemExit("All preference pane buttons must be centered")
+    if "justify-content:center" not in main_source or "text-align:center" not in main_source:
+        raise SystemExit("All Reader popup button rows and labels must be centered")
+    if "查看官网 Recent Examples on the Web" not in main_source:
+        raise SystemExit("Merriam-Webster result must provide a manual link to the full entry for website-only recent examples")
+    if "entry.quotes" not in main_source or "entry.suppl.examples" not in main_source:
+        raise SystemExit("Merriam-Webster parser must read the documented quotations and supplemental examples fields")
+    if "youdaoAppKey" in (ROOT / "prefs.js").read_text(encoding="utf-8"):
+        raise SystemExit("Obsolete Youdao API credential defaults must be removed")
+    if "const DEFAULT_REQUEST_TIMEOUT_MS = 20000;" not in main_source:
+        raise SystemExit("Ordinary web/API requests must retain the 20-second default timeout")
+    if "const LOCAL_TRANSLATION_TIMEOUT_MS = 180000;" not in main_source:
+        raise SystemExit("Local translation requests must allow 180 seconds")
+    if "const LOCAL_SUMMARY_TIMEOUT_MS = 300000;" not in main_source:
+        raise SystemExit("Local summary requests must allow 300 seconds")
+    if "timeout: requestTimeoutMs" not in main_source:
+        raise SystemExit("requestJSON must apply the selected per-request timeout")
+    if "请求超时（" not in main_source or "模型可能仍在加载或生成" not in main_source:
+        raise SystemExit("Local model request timeouts must have an actionable diagnostic")
+
+
+def validate_bootstrap_sandbox() -> None:
+    bootstrap = (ROOT / "bootstrap.js").read_text(encoding="utf-8")
+    if "console: console" in bootstrap or "console.log" in bootstrap:
+        raise SystemExit("bootstrap.js must not depend on a global console binding")
+    for required in ("function install(", "function startup(", "function shutdown(", "function uninstall(", "enqueueLifecycle", "ADDON_UPGRADE", "preserveModels"):
+        if required not in bootstrap:
+            raise SystemExit(f"Missing restartless lifecycle support: {required}")
+    main_source = (ROOT / "content" / "main.js").read_text(encoding="utf-8")
+    if "__zoteroLocalAIDictionaryRuntimeV1" not in main_source:
+        raise SystemExit("Managed llama.cpp handles must survive restartless plugin upgrades")
+    if "preserving managed llama.cpp processes across restartless upgrade" not in main_source:
+        raise SystemExit("Upgrade shutdown must preserve managed llama.cpp processes")
+
+
+def main() -> None:
+    validate_manifest()
+    validate_bootstrap_sandbox()
+    DIST.mkdir(exist_ok=True)
+    xpi_path = DIST / XPI_NAME
+    with ZipFile(xpi_path, "w", ZIP_DEFLATED) as archive:
+        for item in INCLUDE:
+            add_path(archive, ROOT / item, ROOT)
+    print(xpi_path)
+
+
+if __name__ == "__main__":
+    main()
