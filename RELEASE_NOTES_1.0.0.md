@@ -11,7 +11,7 @@
 
 - This release upgrades Z_LAD 0.1.36 in place.
 - The existing add-on ID, chrome resource namespace, preference keys, saved API keys, local model paths, ports, prompts, themes, and dictionary providers are retained.
-- The source repository and update-manifest URL remain unchanged so existing installations can receive the update through the existing update channel.
+- The project is now hosted at `dengxuebin/Apprehend`. The existing add-on ID, preference keys, and update compatibility are retained; the update manifest uses the renamed repository path.
 
 ## Functionality
 
