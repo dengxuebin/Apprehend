@@ -223,6 +223,11 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
   assert(oldStatus.includes('查询已被更新的选词操作取代'), 'Late responses from an older query should be discarded');
   assert(!launchedURLs.length);
 
+  // The standalone window is reused; explicitly select the MW fixture headword
+  // before checking the official-entry link destination.
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'word'}}, reader:{_window:parentWindow}, doc,
+  });
   const mw = await click('mw');
   assert(mw.includes('a unit of language') && mw.includes('同义词'), 'MW should combine independently returned dictionary and thesaurus data');
   assert(!mw.startsWith('Merriam-Webster:'), 'Redundant pre-Collegiate Dictionary header should be removed');
