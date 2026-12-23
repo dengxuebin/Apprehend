@@ -1,0 +1,1 @@
+e979f1d0092bcf7c90780ea289197bf54270a68d69ee3deaa6b53df8df31ab17  ZoteroPlugin_0123.xpi
