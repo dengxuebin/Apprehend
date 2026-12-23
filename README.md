@@ -1,8 +1,8 @@
-# Z_LAD — Zotero Local AI & Dictionary
+# Apprehend 1.0
 
-**Current release: 0.1.36** · Zotero 7–10 · Restartless plugin
+**App version: 1.0 · Add-on version: 1.0.0** · Zotero 7–10 · Restartless plugin
 
-Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection workflow.
+Apprehend brings dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection workflow. It is the renamed continuation of Z_LAD.
 
 ## Features
 
@@ -11,6 +11,13 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 - **Themes:** One Dark Pro, Dracula Official, and **GitHub Theme** (GitHub Dark-inspired). The selected theme is applied to the preferences pane and independent selection window.
 - **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window. The compact window initially shows only the five action buttons and status line; the lower result area stays hidden until an action button is pressed. It then expands to show the result, and collapses again on the next text selection. The output area has a borderless appearance, and the Merriam-Webster **官网释义** link sits at its upper-right corner.
 - **Existing settings preserved:** upgrades retain the add-on ID, preference keys, API keys, local model paths, ports, and model parameters.
+
+## Apprehend 1.0 — Product rename
+
+- The add-on display name in Zotero is now **Apprehend**.
+- The independent floating-window title, settings category, and settings-page heading now use **Apprehend 1.0**.
+- This release upgrades Z_LAD 0.1.36 in place: the internal add-on ID, chrome resource namespace, preference keys, saved API keys, themes, model paths, ports, prompts, and providers remain unchanged.
+- The source repository and update-manifest URL remain at `dengxuebin/Z_LAD` so existing installations can receive the update through their current update channel.
 
 ## 0.1.36 — Fix Right-Click Copy in Firefox/Zotero
 
@@ -40,7 +47,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## 0.1.32 — Collapsed Until an Action Is Pressed
 
-- Opens the Z_LAD window at a compact toolbar-only height (116 px); the lower result panel and Copy All row are hidden before an action is pressed.
+- Opens the Apprehend window at a compact toolbar-only height (116 px); the lower result panel and Copy All row are hidden before an action is pressed.
 - Clicking one of the five action buttons expands the window and displays a pending state while the lookup or local model action runs.
 - Shows the result area and Copy All row only after a result or error is ready.
 - Selecting new text collapses the lower result area again and returns the window to the compact toolbar-only state.
@@ -49,15 +56,15 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## 0.1.31 — Reposition on Every Selection
 
-- Recalculates the native `.selection-popup` screen bounds every time text is selected, including when the existing Z_LAD window is reused.
-- Moves the already-open Z_LAD window beside the popup's new location instead of leaving it at the position from the first selection.
+- Recalculates the native `.selection-popup` screen bounds every time text is selected, including when the existing Apprehend window is reused.
+- Moves the already-open Apprehend window beside the popup's new location instead of leaving it at the position from the first selection.
 - Preserves the user's current window size whenever that size fits; reduces it only when the available side space requires it to avoid overlap.
 - If Zotero has not exposed measurable popup bounds for a reused window, keeps the last known safe position rather than jumping to a guessed screen edge.
-- Adds a regression test that moves the native popup between consecutive selections and verifies that Z_LAD follows it without opening a duplicate window.
+- Adds a regression test that moves the native popup between consecutive selections and verifies that Apprehend follows it without opening a duplicate window.
 
 ## 0.1.30 — Side-by-Side Selection Window
 
-- Places the independent Z_LAD window beside Zotero's native selection popup: right side is preferred, with automatic left-side placement when the right side cannot fit.
+- Places the independent Apprehend window beside Zotero's native selection popup: right side is preferred, with automatic left-side placement when the right side cannot fit.
 - Reads the actual `.selection-popup` element from the Reader event document and translates its bounds through the Reader browser element in the owning Zotero window.
 - Keeps a 12 px horizontal gap and aligns the two windows vertically; prevents coordinate calculations from assuming the PDF.js document and Zotero Reader UI share the same origin.
 - Uses a 560×360 initial window, with a 320 px minimum width so the side-by-side layout can fit on narrower displays.
@@ -67,7 +74,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 ## 0.1.29 — Compact Window and Non-Overlapping Placement
 
 - Reduces the initial independent window size from 760×620 to 560×360 while retaining native resizing.
-- Reads the visible Zotero `.selection-popup` bounds and positions the Z_LAD window vertically below it when space is available, otherwise above it.
+- Reads the visible Zotero `.selection-popup` bounds and positions the Apprehend window vertically below it when space is available, otherwise above it.
 - Keeps a 12 px gap and clamps the window to the available screen area; on shorter displays, reduces its initial height instead of covering the native popup.
 - Reuses the user's manually resized/moved window on later selections without resetting its dimensions or position.
 - Preserves the selected theme, model paths, ports, prompts, dictionary providers, and all existing preferences.
@@ -75,7 +82,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 ## 0.1.28 — Independent Resizable Selection Window
 
 - Stops injecting the full five-button/result interface into Zotero's shared, width-constrained text-selection popup.
-- Opens a dedicated non-modal Z_LAD chrome window when text is selected; repeated selections refresh the existing window instead of opening duplicates.
+- Opens a dedicated non-modal Apprehend chrome window when text is selected; repeated selections refresh the existing window instead of opening duplicates.
 - Makes the independent window natively resizable and provides visible right-edge, bottom-edge, and lower-right drag handles that call the window's resize API.
 - The result area fills the available window space and remains selectable with `Ctrl+C`; **复制全部** stays in its own row below.
 - Closes the floating window when the add-on is disabled, uninstalled, or upgraded.
@@ -126,11 +133,11 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## Install
 
-1. Download `ZoteroPlugin_0136.xpi` from the `releases/` folder or the GitHub Releases page.
+1. Download `Apprehend_1.0.0.xpi` from the `releases/` folder or the GitHub Releases page.
 2. In Zotero, open **Tools → Plugins**.
 3. Open the gear menu and choose **Install Add-on From File…**.
 4. Select the XPI and restart Zotero.
-5. Open **Edit → Settings → Local AI & Dictionary → Interface Theme** and choose **GitHub Theme**.
+5. Open **Edit → Settings → Apprehend 1.0 → Interface Theme** and choose **GitHub Theme**.
 
 The 0.1.30 XPI keeps the same add-on ID and preference keys and can be installed over 0.1.24 or earlier versions. Existing model paths, ports, prompts, API settings, and theme preferences are retained. The root `updates.json` lists the latest release first, so Zotero can use the existing update manifest URL to check for updates.
 
@@ -147,7 +154,7 @@ npm run test:smoke
 python build.py
 ```
 
-The build script creates `dist/ZoteroPlugin_0136.xpi` and runs package-level validation.
+The build script creates `dist/Apprehend_1.0.0.xpi` and runs package-level validation.
 
 ## Project layout
 
@@ -156,11 +163,11 @@ The build script creates `dist/ZoteroPlugin_0136.xpi` and runs package-level val
 - `defaults/`: default Zotero preferences.
 - `tests/`: automated smoke tests.
 - `releases/`: installable XPI and versioned release/source archives.
-- `RELEASE_NOTES_0.1.36.md`: this release's changes and validation scope.
+- `RELEASE_NOTES_1.0.0.md`: this release's changes and validation scope.
 
 ## Validation scope
 
-GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.35. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior, toolbar-only collapsed state before action, expansion after button click, repositioning after consecutive selections, native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
+GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 1.0.0. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior, toolbar-only collapsed state before action, expansion after button click, repositioning after consecutive selections, native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
 
 ## License
 
