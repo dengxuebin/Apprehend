@@ -35,7 +35,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 4. Select the XPI and restart Zotero.
 5. Open **Edit → Settings → Local AI & Dictionary → Interface Theme** and choose **GitHub Theme**.
 
-The 0.1.23 build keeps the same add-on ID and preference keys and can be installed over 0.1.22. After the XPI is built and its checksum is published to `updates.json`, Zotero can use the existing update manifest URL to check for the release.
+The 0.1.23 XPI keeps the same add-on ID and preference keys and can be installed over 0.1.22. The root `updates.json` now lists 0.1.23 first with its verified SHA256, so Zotero can use the existing update manifest URL to check for the release.
 
 ## Local model setup
 
@@ -63,7 +63,7 @@ The build script creates `dist/ZoteroPlugin_0123.xpi` and runs package-level val
 
 ## Validation scope
 
-Automated smoke tests and build/package validation are defined for 0.1.23; a live end-to-end test inside the user's Zotero/Windows environment is still required before publishing the XPI. A live end-to-end test inside the user's Zotero/Windows environment was not performed as part of this release preparation.
+GitHub Actions passed the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.23. A live end-to-end interaction test inside Zotero on Windows was not performed during release preparation and is recommended after installation. A live end-to-end test inside the user's Zotero/Windows environment was not performed as part of this release preparation.
 
 ## License
 
