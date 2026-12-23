@@ -2,7 +2,7 @@
 
 ## Changes
 
-- Reduces the initial independent selection window from 760×620 to 620×380.
+- Reduces the initial independent selection window from 760×620 to 560×360.
 - Locates Zotero's native Reader `.selection-popup` and converts its bounds to desktop screen coordinates.
 - Places the Z_LAD window 12 px below the native popup when sufficient space is available; otherwise places it above.
 - Keeps the Z_LAD window within the available screen area and reduces its initial height on shorter displays rather than covering the native popup.
