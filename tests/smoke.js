@@ -83,7 +83,8 @@ const context = {
     HTTP: { async request(method, url, options) {
       if (url.endsWith('/health')) return { status: 200, response: { status: 'ok' } };
       if (url.includes('www.youdao.com/w/')) return { status: 200, response: '<div id="phrsListTab"><div>英 [ˈwɜːd]</div><div>n. 词语；单词</div></div><div id="webTrans" class="trans-wrapper trans-tab">' };
-      if (url.includes('dictionaryapi.com')) return { status: 200, response: [{ hwi: { hw: 'word', prs: [{ ipa: 'wɜːrd' }] }, fl: 'noun', shortdef: ['a unit of language'] }] };
+      if (url.includes('dictionaryapi.dev/api/v2/entries/en/')) return { status: 200, response: JSON.stringify([{ word: 'word', phonetic: '/wɜːrd/', meanings: [{ partOfSpeech: 'noun', definitions: [{ definition: 'a unit of language' }] }] }]) };
+      if (url.includes('dictionaryapi.com')) return { status: 200, response: '[]' };
       if (url.includes('/v1/completions')) return { status: 200, response: { choices: [{ text: '这是译文。' }] } };
       if (url.includes('/chat/completions')) return { status: 200, response: { choices: [{ message: { content: '这是摘要。' } }] } };
       throw new Error('Unexpected URL in smoke test: ' + url);
