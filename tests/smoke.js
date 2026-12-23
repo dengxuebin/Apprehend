@@ -228,7 +228,11 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     reader: { _window: parentWindow }, doc,
   });
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
-  assert(popupHost.children[0].children[0].textContent.includes('Second selected text.'), 'The standalone window should refresh to the latest selected text');
+  assert.strictEqual(
+    popupHost.children[0].children[0].textContent,
+    "已读取选区：" + "Second selected text.".length + " 个字符",
+    'The standalone window should refresh its selection status for the latest text'
+  );
   const toolbarNodes = [];
   readerHandlers.get('renderToolbar')({ doc, append: (node) => toolbarNodes.push(node) });
   assert.strictEqual(toolbarNodes.length, 1);
