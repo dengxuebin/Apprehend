@@ -1043,12 +1043,6 @@ var LocalAIDictionary = (function () {
           }
           currentResultText = String(result || "服务没有返回可显示的内容。");
           const resultText = mountResultText(currentResultText);
-          if (action === "mw") {
-            const note = doc.createElement("div");
-            note.textContent = "注：API 不包含官网的 “Recent Examples on the Web” 栏目；官网页面可查看完整词条及更多例句。";
-            note.setAttribute("style", "font-size:11px;line-height:1.45;color:" + theme.muted + ";text-align:left;margin:6px 0 4px 0");
-            resultPanel.appendChild(note);
-          }
           resultPanel.style.display = "flex";
           copyRow.style.display = currentResultText ? "flex" : "none";
           copyAllButton.style.display = currentResultText ? "inline-block" : "none";
