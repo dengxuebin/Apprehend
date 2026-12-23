@@ -14,7 +14,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## 0.1.29 — Compact Window and Non-Overlapping Placement
 
-- Reduces the initial independent window size from 760×620 to 620×380 while retaining native resizing.
+- Reduces the initial independent window size from 760×620 to 560×360 while retaining native resizing.
 - Reads the visible Zotero `.selection-popup` bounds and positions the Z_LAD window vertically below it when space is available, otherwise above it.
 - Keeps a 12 px gap and clamps the window to the available screen area; on shorter displays, reduces its initial height instead of covering the native popup.
 - Reuses the user's manually resized/moved window on later selections without resetting its dimensions or position.
