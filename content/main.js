@@ -516,6 +516,158 @@ var LocalAIDictionary = (function () {
     }
   }
 
+  const FLOATING_WINDOW_DEFAULT_WIDTH = 620;
+  const FLOATING_WINDOW_DEFAULT_HEIGHT = 380;
+  const FLOATING_WINDOW_MIN_HEIGHT = 180;
+  const FLOATING_WINDOW_SCREEN_MARGIN = 12;
+  const FLOATING_WINDOW_GAP = 12;
+
+  function getSelectionPopupScreenRect(event, ownerWindow) {
+    const readerWindow = event && event.reader && event.reader._iframeWindow;
+    let sourceWindow = readerWindow || (event && event.doc && event.doc.defaultView) || ownerWindow;
+    let rect = null;
+
+    try {
+      const popup = readerWindow && readerWindow.document &&
+        readerWindow.document.querySelector(".selection-popup");
+      if (popup && typeof popup.getBoundingClientRect === "function") {
+        rect = popup.getBoundingClientRect();
+        sourceWindow = popup.ownerDocument && popup.ownerDocument.defaultView || readerWindow;
+      }
+    } catch (_) {}
+
+    // The public Reader selection event exposes the selected text rectangle.
+    // Use it as a fallback when the native popup DOM is not accessible.
+    if (!rect) {
+      const selectionRect = event && event.params && event.params.rect;
+      if (Array.isArray(selectionRect) && selectionRect.length >= 4) {
+        rect = {
+          left: Number(selectionRect[0]),
+          top: Number(selectionRect[1]),
+          right: Number(selectionRect[2]),
+          bottom: Number(selectionRect[3]),
+        };
+      }
+    }
+    if (!rect) return null;
+
+    let left = Number(rect.left);
+    let top = Number(rect.top);
+    let right = Number(rect.right);
+    let bottom = Number(rect.bottom);
+    if (![left, top, right, bottom].every(Number.isFinite)) return null;
+
+    // Convert nested Reader iframe coordinates into the owning Zotero window's
+    // client coordinates before translating them into desktop screen space.
+    let currentWindow = sourceWindow;
+    let offsetX = 0;
+    let offsetY = 0;
+    let depth = 0;
+    while (currentWindow && currentWindow !== ownerWindow && depth < 8) {
+      let frame = null;
+      try { frame = currentWindow.frameElement; } catch (_) {}
+      if (!frame || typeof frame.getBoundingClientRect !== "function") {
+        // Gecko may expose the viewport's screen origin directly for a child
+        // browsing context, even when its frameElement is inaccessible.
+        const directX = Number(currentWindow.mozInnerScreenX);
+        const directY = Number(currentWindow.mozInnerScreenY);
+        if (Number.isFinite(directX) && Number.isFinite(directY)) {
+          return { left: directX + left, top: directY + top,
+            right: directX + right, bottom: directY + bottom };
+        }
+        return null;
+      }
+      const frameRect = frame.getBoundingClientRect();
+      offsetX += Number(frameRect.left) + (Number(frame.clientLeft) || 0);
+      offsetY += Number(frameRect.top) + (Number(frame.clientTop) || 0);
+      currentWindow = currentWindow.parent;
+      depth++;
+    }
+    if (currentWindow !== ownerWindow) return null;
+
+    let originX = Number(ownerWindow && ownerWindow.mozInnerScreenX);
+    let originY = Number(ownerWindow && ownerWindow.mozInnerScreenY);
+    if (!Number.isFinite(originX)) {
+      const outerWidth = Number(ownerWindow && ownerWindow.outerWidth) || 0;
+      const innerWidth = Number(ownerWindow && ownerWindow.innerWidth) || 0;
+      originX = (Number(ownerWindow && ownerWindow.screenX) || 0) +
+        Math.max(0, (outerWidth - innerWidth) / 2);
+    }
+    if (!Number.isFinite(originY)) {
+      const outerHeight = Number(ownerWindow && ownerWindow.outerHeight) || 0;
+      const innerHeight = Number(ownerWindow && ownerWindow.innerHeight) || 0;
+      const borderX = Math.max(0,
+        ((Number(ownerWindow && ownerWindow.outerWidth) || 0) - (Number(ownerWindow && ownerWindow.innerWidth) || 0)) / 2);
+      originY = (Number(ownerWindow && ownerWindow.screenY) || 0) +
+        Math.max(0, outerHeight - innerHeight - borderX);
+    }
+    return {
+      left: originX + offsetX + left,
+      top: originY + offsetY + top,
+      right: originX + offsetX + right,
+      bottom: originY + offsetY + bottom,
+    };
+  }
+
+  function getFloatingWindowPlacement(event, ownerWindow) {
+    const screen = ownerWindow && ownerWindow.screen || {};
+    const availLeft = Number.isFinite(Number(screen.availLeft)) ? Number(screen.availLeft) : 0;
+    const availTop = Number.isFinite(Number(screen.availTop)) ? Number(screen.availTop) : 0;
+    const availWidth = Number(screen.availWidth) > 0
+      ? Number(screen.availWidth) : (Number(ownerWindow && ownerWindow.innerWidth) || 1280);
+    const availHeight = Number(screen.availHeight) > 0
+      ? Number(screen.availHeight) : (Number(ownerWindow && ownerWindow.innerHeight) || 800);
+    const margin = FLOATING_WINDOW_SCREEN_MARGIN;
+    const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, Math.max(480, availWidth - margin * 2));
+    const heightLimit = Math.max(FLOATING_WINDOW_MIN_HEIGHT, availHeight - margin * 2);
+    const desiredHeight = Math.min(FLOATING_WINDOW_DEFAULT_HEIGHT, heightLimit);
+    const anchor = getSelectionPopupScreenRect(event, ownerWindow);
+
+    if (!anchor) {
+      return {
+        width, height: desiredHeight,
+        left: Math.round(availLeft + (availWidth - width) / 2),
+        top: Math.round(availTop + (availHeight - desiredHeight) / 2),
+        side: "center",
+      };
+    }
+
+    const screenBottom = availTop + availHeight - margin;
+    const belowTop = anchor.bottom + FLOATING_WINDOW_GAP;
+    const aboveBottom = anchor.top - FLOATING_WINDOW_GAP;
+    const belowSpace = Math.max(0, screenBottom - belowTop);
+    const aboveSpace = Math.max(0, aboveBottom - (availTop + margin));
+    let side;
+    if (belowSpace >= desiredHeight) side = "below";
+    else if (aboveSpace >= desiredHeight) side = "above";
+    else if (belowSpace >= FLOATING_WINDOW_MIN_HEIGHT || aboveSpace >= FLOATING_WINDOW_MIN_HEIGHT) {
+      side = belowSpace >= aboveSpace ? "below" : "above";
+    } else {
+      // On unusually short displays, use the side with more room and reduce
+      // the initial height rather than covering the native selection popup.
+      side = belowSpace >= aboveSpace ? "below" : "above";
+    }
+
+    const availableSpace = side === "below" ? belowSpace : aboveSpace;
+    const actualHeight = Math.max(
+      Math.min(FLOATING_WINDOW_MIN_HEIGHT, heightLimit),
+      Math.min(desiredHeight, availableSpace)
+    );
+    const anchorCenterX = (anchor.left + anchor.right) / 2;
+    const minLeft = availLeft + margin;
+    const maxLeft = availLeft + availWidth - width - margin;
+    const left = Math.max(minLeft, Math.min(maxLeft, anchorCenterX - width / 2));
+    const top = side === "below" ? belowTop : aboveBottom - actualHeight;
+
+    return {
+      width,
+      height: actualHeight,
+      left: Math.round(left),
+      top: Math.round(Math.max(availTop + margin, Math.min(screenBottom - actualHeight, top))),
+      side,
+    };
+  }
+
   function openFloatingSelectionWindow(event, selectedText) {
     floatingSelectionText = String(selectedText || "");
     if (floatingSelectionWindow && !floatingSelectionWindow.closed) {
@@ -530,12 +682,23 @@ var LocalAIDictionary = (function () {
       (typeof Zotero.getMainWindow === "function" ? Zotero.getMainWindow() : null);
     const popupURL = "chrome://zotero-local-ai-dictionary/content/popup.xhtml";
     const windowName = "zlad-selection-result-window";
-    const windowFeatures = "chrome,titlebar,close,resizable=yes,dependent=yes,dialog=no,centerscreen,width=760,height=620";
+    const placement = getFloatingWindowPlacement(event, ownerWindow);
+    const windowFeatures = "chrome,titlebar,close,resizable=yes,dependent=yes,dialog=no," +
+      "width=" + placement.width + ",height=" + placement.height +
+      ",left=" + placement.left + ",top=" + placement.top;
     const windowArguments = {
       onReady(popupWindow) {
         floatingSelectionWindow = popupWindow;
         floatingSelectionWindowReady = true;
         try {
+          // Apply geometry again after the chrome window has loaded. This
+          // avoids platform-dependent centering overrides from openDialog().
+          if (typeof popupWindow.resizeTo === "function") {
+            popupWindow.resizeTo(placement.width, placement.height);
+          }
+          if (typeof popupWindow.moveTo === "function") {
+            popupWindow.moveTo(placement.left, placement.top);
+          }
           renderSelectionPanel(popupWindow, floatingSelectionText);
           popupWindow.focus();
         } catch (error) {
@@ -563,7 +726,9 @@ var LocalAIDictionary = (function () {
     }
     if (!floatingSelectionWindow) floatingSelectionWindow = popupWindow;
     try { popupWindow && popupWindow.focus && popupWindow.focus(); } catch (_) {}
-    log("opened independent resizable selection window; width=760; height=620");
+    log("opened independent selection window; size=" + placement.width + "x" +
+      placement.height + "; position=" + placement.left + "," + placement.top +
+      "; placement=" + placement.side);
     return popupWindow;
   }
 
