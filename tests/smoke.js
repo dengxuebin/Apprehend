@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.22');
+assert.strictEqual(manifest.version, '0.1.23');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
