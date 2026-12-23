@@ -2,11 +2,17 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.27');
+assert.strictEqual(manifest.version, '0.1.28');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
 const mainSource = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'main.js'), 'utf8');
+const popupSource = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup-window.js'), 'utf8');
+const popupDocument = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.xhtml'), 'utf8');
+const popupStyles = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.css'), 'utf8');
+assert(popupDocument.includes('popup-window.js') && popupDocument.includes('zlai-popup-host'), 'Standalone window document must load its bootstrap script and expose the plugin host');
+assert(popupSource.includes('window.arguments') && popupSource.includes('args.onReady(window)'), 'Standalone window must pass its chrome window back to the plugin');
+assert(popupStyles.includes('min-width: 620px') && popupStyles.includes('min-height: 440px'), 'Standalone window must have a practical minimum size');
 assert(mainSource.includes('https://www.youdao.com/w/'), 'Youdao must use the no-key web dictionary endpoint');
 assert(!mainSource.includes('https://openapi.youdao.com/v2/dict'), 'Youdao button must not require Zhiyun API keys');
 assert(mainSource.includes('当前任务是【总结】，不是翻译'), 'Summary prompt must explicitly request summarization');
@@ -106,31 +112,70 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(typeof readerHandlers.get('renderTextSelectionPopup'), 'function');
   assert.strictEqual(typeof readerHandlers.get('renderToolbar'), 'function');
   const appended = [];
-  const dragWindow = new FakeElement('window');
-  const doc = { createElement: (tag) => new FakeElement(tag), defaultView: dragWindow };
-  readerHandlers.get('renderTextSelectionPopup')({ params: { annotation: { text: 'word' } }, reader: {}, doc, append: (node) => appended.push(node) });
-  assert.strictEqual(appended.length, 1);
-  const buttons = appended[0].querySelectorAll('button[data-zlai-action]');
+  const popupWindow = new FakeElement('window');
+  popupWindow.outerWidth = 760;
+  popupWindow.outerHeight = 620;
+  popupWindow.closed = false;
+  popupWindow.resizeCalls = [];
+  popupWindow.resizeTo = (width, height) => {
+    popupWindow.outerWidth = width;
+    popupWindow.outerHeight = height;
+    popupWindow.resizeCalls.push([width, height]);
+  };
+  popupWindow.focus = () => { popupWindow.focused = true; };
+  popupWindow.close = () => { popupWindow.closed = true; };
+  const popupHost = new FakeElement('div');
+  const popupDoc = {
+    createElement: (tag) => new FakeElement(tag),
+    defaultView: popupWindow,
+    getElementById(id) { return id === 'zlai-popup-host' ? popupHost : null; },
+  };
+  popupWindow.document = popupDoc;
+  let openDialogCalls = 0;
+  let openDialogArguments = null;
+  const parentWindow = {
+    openDialog(url, name, features, args) {
+      openDialogCalls++;
+      openDialogArguments = { url, name, features, args };
+      assert(url.endsWith('/popup.xhtml'), 'Reader selection should open the add-on standalone XHTML window');
+      assert(features.includes('dialog=no') && features.includes('resizable=yes'), 'Floating window must be non-modal and natively resizable');
+      args.wrappedJSObject.onReady(popupWindow);
+      return popupWindow;
+    },
+  };
+  const doc = { createElement: (tag) => new FakeElement(tag), defaultView: new FakeElement('reader-window') };
+  readerHandlers.get('renderTextSelectionPopup')({
+    params: { annotation: { text: 'word' } },
+    reader: { _window: parentWindow }, doc, append: (node) => appended.push(node),
+  });
+  assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
+  assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
+  assert(openDialogArguments.features.includes('width=760') && openDialogArguments.features.includes('height=620'), 'Standalone window must open with a practical initial size');
+  assert(popupWindow.focused, 'The standalone window should be focused when a selection is made');
+  assert(popupHost.children.length === 1, 'The independent window host should contain the Z_LAD interface');
+  const popupRoot = popupHost.children[0];
+  const buttons = popupRoot.querySelectorAll('button[data-zlai-action]');
   assert.deepStrictEqual(buttons.map((b) => b.textContent), ['有道', 'Free Dict', '韦氏', '段落翻译', '段落总结']);
   assert(buttons.every(button => button.attributes.style.includes("text-align:center")), 'Every reader action button should center its label');
-  assert(appended[0].attributes.style.includes("#282c34"), 'Default reader popup should use One Dark Pro colors');
-  const actionRows = appended[0].children.filter(child =>
+  assert(popupRoot.attributes.style.includes("#282c34"), 'Default standalone panel should use One Dark Pro colors');
+  assert(popupRoot.attributes.style.includes('height:100%') && popupRoot.attributes.style.includes('width:100%'), 'Z_LAD UI must fill the resizable standalone window');
+  const actionRows = popupRoot.children.filter(child =>
     child.children && child.children.some(node => node.attributes && node.attributes['data-zlai-action'])
   );
   assert.strictEqual(actionRows.length, 1, 'All five actions must share one toolbar row');
   const actionRow = actionRows[0];
-  assert.strictEqual(appended[0].children[1], actionRow, 'The five-action toolbar must be placed above the output panel');
+  assert.strictEqual(popupRoot.children[1], actionRow, 'The five-action toolbar must be placed above the output panel');
   assert(actionRow.attributes.style.includes('flex-wrap:nowrap'), 'The action toolbar must stay horizontal rather than stacking into rows');
   assert(actionRow.children.every(button => button.attributes.style.includes('white-space:nowrap')), 'Action labels must remain on one line');
 
-  const copyAllButtons = appended[0].querySelectorAll('button[data-zlai-copy-all]');
+  const copyAllButtons = popupRoot.querySelectorAll('button[data-zlai-copy-all]');
   assert.strictEqual(copyAllButtons.length, 1, 'The result popup should add exactly one Copy All button');
   assert.strictEqual(copyAllButtons[0].textContent, '复制全部');
-  assert(!appended[0].querySelectorAll('button[data-zlai-copy-selection]').length, 'No copy-selected button should be added');
+  assert(!popupRoot.querySelectorAll('button[data-zlai-copy-selection]').length, 'No copy-selected button should be added');
   const freeButton = buttons.find(button => button.attributes['data-zlai-action'] === 'free');
   freeButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
   await new Promise(resolve => setTimeout(resolve, 0));
-  const resultPanel = appended[0].children.find(child => child.className === 'zlai-result');
+  const resultPanel = popupRoot.children.find(child => child.className === 'zlai-result');
   const resultFrame = resultPanel.children.find(child => child.className === 'zlai-result-frame');
   const resultText = resultPanel.querySelectorAll('textarea[data-zlai-result-text]')[0];
   assert(resultText && resultText.tagName === 'textarea', 'Dictionary result body must use a native textarea control');
@@ -139,12 +184,11 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(resultText.wrap, 'soft', 'Result textarea should wrap long lines');
   assert.strictEqual(resultText.rows, 5, 'Result textarea should use a shorter default height');
   assert(resultFrame && resultFrame.attributes['data-zlai-result-frame'], 'Result text must sit inside a dedicated resizable frame');
-  assert(resultFrame.attributes.style.includes('height:180px'), 'Result frame must have a visible initial height');
+  assert(resultFrame.attributes.style.includes('height:100%'), 'Result frame must expand with the standalone window content area');
   assert(resultText.attributes.style.includes('width:100%') && resultText.attributes.style.includes('height:100%'), 'Result textarea must fill the resize frame');
-  assert(resultText.attributes.style.includes('resize:none'), 'The custom edge handles, rather than the native tiny grip, control resizing');
-  assert(mainSource.includes('root.style.width = nextWidth + "px"'), 'Horizontal mouse dragging must update the popup width');
-  assert(mainSource.includes('frame.style.height = nextHeight + "px"'), 'Vertical mouse dragging must update the result frame height');
-  assert(mainSource.includes('mousemove') && mainSource.includes('mouseup'), 'Manual mouse dragging must track movement until mouse release');
+  assert(resultText.attributes.style.includes('resize:both'), 'The result field must retain standard manual text-area resizing');
+  assert(mainSource.includes('popupWindow.resizeTo(nextWidth, nextHeight)'), 'Visible resize handles must resize the native standalone window');
+  assert(mainSource.includes('dialog=no') && mainSource.includes('resizable=yes'), 'The selection tool window must be non-modal and OS-resizable');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
   assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
   assert(resultText.attributes.style.includes('-moz-user-select:text') && resultText.attributes.style.includes('user-select:text'), 'Result textarea should explicitly allow native text selection');
@@ -159,44 +203,46 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   const bottomHandle = resultPanel.querySelectorAll('[data-zlai-resize]').find(handle => handle.attributes['data-zlai-resize'] === 'bottom');
   let resizeDownPrevented = false;
   rightHandle.listeners.mousedown({ button: 0, clientX: 100, clientY: 50, preventDefault() { resizeDownPrevented = true; }, stopPropagation() {} });
-  assert(resizeDownPrevented, 'Resize drag should prevent text selection while starting the drag');
-  dragWindow.listeners.mousemove({ clientX: 180, clientY: 50, preventDefault() {} });
-  assert.strictEqual(appended[0].style.width, '600px', 'Dragging the right edge 80px must expand the whole popup width by 80px');
-  dragWindow.listeners.mouseup({});
-  assert.strictEqual(dragWindow.listeners.mousemove, undefined, 'Horizontal drag listeners must be removed after mouse release');
+  assert(resizeDownPrevented, 'Resize drag should prevent selection while starting');
+  popupWindow.listeners.mousemove({ clientX: 180, clientY: 50, preventDefault() {} });
+  assert.strictEqual(popupWindow.outerWidth, 840, 'Dragging the right edge 80px must resize the native window width by 80px');
+  popupWindow.listeners.mouseup({});
+  assert.strictEqual(popupWindow.listeners.mousemove, undefined, 'Horizontal drag listeners must be removed after release');
   bottomHandle.listeners.mousedown({ button: 0, clientX: 20, clientY: 100, preventDefault() {}, stopPropagation() {} });
-  dragWindow.listeners.mousemove({ clientX: 20, clientY: 175, preventDefault() {} });
-  assert.strictEqual(resultFrame.style.height, '255px', 'Dragging the bottom edge 75px must expand the output frame by 75px');
-  dragWindow.listeners.mouseup({});
-  assert.strictEqual(dragWindow.listeners.mousemove, undefined, 'Vertical drag listeners must be removed after mouse release');
-  const copyRow = appended[0].children.find(child => child.children && child.children.includes(copyAllButtons[0]));
+  popupWindow.listeners.mousemove({ clientX: 20, clientY: 175, preventDefault() {} });
+  assert.strictEqual(popupWindow.outerHeight, 695, 'Dragging the bottom edge 75px must resize the native window height by 75px');
+  popupWindow.listeners.mouseup({});
+  assert.strictEqual(popupWindow.listeners.mousemove, undefined, 'Vertical drag listeners must be removed after release');
+  const copyRow = popupRoot.children.find(child => child.children && child.children.includes(copyAllButtons[0]));
   assert.notStrictEqual(copyRow, actionRow, 'Copy All must not share the five-action toolbar');
-  assert.strictEqual(appended[0].children[2], resultPanel, 'The result panel must sit between the two button rows');
-  assert.strictEqual(appended[0].children[3], copyRow, 'Copy All must be placed in a separate row below the output');
+  assert.strictEqual(popupRoot.children[2], resultPanel, 'The result panel must sit between the two button rows');
+  assert.strictEqual(popupRoot.children[3], copyRow, 'Copy All must be placed in a separate row below the output');
   assert(copyRow.attributes.style.includes('justify-content:center'), 'Copy All should be centered in its own row');
   assert.strictEqual(copyAllButtons[0].style.display, 'inline-block', 'Copy All should appear after output is rendered');
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
   assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
-  assert(appended[0].children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
-  const appended2 = [];
-  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Second selected text.' }, reader: {}, doc, append: (node) => appended2.push(node) });
-  assert.strictEqual(appended2.length, 1, 'annotation.text event shape should also render the popup');
+  assert(popupRoot.children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
+  readerHandlers.get('renderTextSelectionPopup')({
+    params: { text: 'Second selected text.' },
+    reader: { _window: parentWindow }, doc,
+  });
+  assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
+  assert(popupHost.children[0].children[0].textContent.includes('Second selected text.'), 'The standalone window should refresh to the latest selected text');
   const toolbarNodes = [];
   readerHandlers.get('renderToolbar')({ doc, append: (node) => toolbarNodes.push(node) });
   assert.strictEqual(toolbarNodes.length, 1);
   assert.strictEqual(toolbarNodes[0].textContent, 'AI词典已加载');
   prefs['extensions.zotero.localAIDictionary.theme'] = 'dracula-official';
-  const draculaNodes = [];
-  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Theme preview' }, reader: {}, doc, append: node => draculaNodes.push(node) });
-  assert(draculaNodes[0].attributes.style.includes('#282a36'), 'Dracula Official preference should change reader popup palette');
+  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Theme preview' }, reader: { _window: parentWindow }, doc });
+  assert(popupHost.children[0].attributes.style.includes('#282a36'), 'Dracula Official preference should change standalone window palette');
   prefs['extensions.zotero.localAIDictionary.theme'] = 'github-theme';
-  const githubNodes = [];
-  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'GitHub theme preview' }, reader: {}, doc, append: node => githubNodes.push(node) });
-  assert(githubNodes[0].attributes['data-zlai-theme'] === 'github-theme', 'GitHub Theme should be selected by stored preference');
-  assert(githubNodes[0].attributes.style.includes('#0d1117'), 'GitHub Theme should apply GitHub dark background to the reader popup');
-  assert(githubNodes[0].attributes.style.includes('#2f81f7'), 'GitHub Theme should apply GitHub blue accent to the reader popup');
+  readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'GitHub theme preview' }, reader: { _window: parentWindow }, doc });
+  assert(popupHost.children[0].attributes['data-zlai-theme'] === 'github-theme', 'GitHub Theme should be selected by stored preference');
+  assert(popupHost.children[0].attributes.style.includes('#0d1117'), 'GitHub Theme should apply GitHub dark background to standalone window');
+  assert(popupHost.children[0].attributes.style.includes('#2f81f7'), 'GitHub Theme should apply GitHub blue accent to standalone window');
   await context.LocalAIDictionary.shutdown();
-  console.log('Smoke test passed: selection popup injects all five buttons.');
+  assert.strictEqual(popupWindow.closed, true, 'Plugin shutdown must close the standalone selection window');
+  console.log('Smoke test passed: independent floating window, resize handles, actions, and Copy All.');
 })().catch((error) => { console.error(error); process.exit(1); });
 
