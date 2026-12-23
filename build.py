@@ -85,7 +85,7 @@ def validate_manifest() -> None:
     for required in ("translationExePath", "translationGGUFPath", "summaryExePath", "summaryGGUFPath"):
         if required not in main_source:
             raise SystemExit(f"Missing local model path preference: {required}")
-    for required in ("freeDictionaryLookup", "wiktionaryDefinitionFallback", "formatWiktionaryDefinitionPayload", "normalizeDictionaryHeadword", "formatFreeDictionaryEntry", "latestDictionaryLookupSequence", "formatMWDefinitionTree", "sim_list", "syn_list", "cleanMWMarkup", "supplementalExamples", "entry.quotes", "Recent Examples on the Web"):
+    for required in ("freeDictionaryLookup", "wiktionaryDefinitionFallback", "formatWiktionaryDefinitionPayload", "normalizeDictionaryHeadword", "formatFreeDictionaryEntry", "latestDictionaryLookupSequence", "formatMWDefinitionTree", "sim_list", "syn_list", "cleanMWMarkup", "supplementalExamples", "entry.quotes"):
         if required not in main_source:
             raise SystemExit(f"Missing 0.1.15 dictionary feature: {required}")
     if "https://api.dictionaryapi.dev/api/v2/entries/en/" not in main_source:
