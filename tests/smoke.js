@@ -260,6 +260,19 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   const rightClickText = 'unit';
   resultText.selectionStart = resultText.value.indexOf(rightClickText);
   resultText.selectionEnd = resultText.selectionStart + rightClickText.length;
+  let rightMouseDownPropagationStopped = false;
+  resultText.listeners.pointerdown({
+    button: 2,
+    stopPropagation() {},
+  });
+  resultText.listeners.mousedown({
+    button: 2,
+    stopPropagation() { rightMouseDownPropagationStopped = true; },
+  });
+  assert(rightMouseDownPropagationStopped, 'Right mouse down must remain isolated from PDF Reader popup handlers');
+  // Simulate Firefox moving the textarea caret as part of the right-click
+  // default action before it dispatches contextmenu.
+  resultText.selectionStart = resultText.selectionEnd;
   let contextMenuPrevented = false;
   let contextMenuPropagationStopped = false;
   resultText.listeners.contextmenu({
@@ -267,7 +280,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     stopPropagation() { contextMenuPropagationStopped = true; },
   });
   assert(contextMenuPrevented && contextMenuPropagationStopped, 'Right-click must copy directly without showing a context menu or reaching PDF Reader handlers');
-  assert.strictEqual(clipboardWrites[0], rightClickText, 'Right-click must copy only the selected substring');
+  assert.strictEqual(clipboardWrites[0], rightClickText, 'Right-click must copy the pre-click selected substring even after the textarea selection collapses');
   assert(popupRoot.children[0].textContent.includes('已复制选中内容'), 'Right-click copy should report success in the status line');
   resultText.selectionStart = 0;
   resultText.selectionEnd = 0;
