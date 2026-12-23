@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.24');
+assert.strictEqual(manifest.version, '0.1.25');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -110,7 +110,14 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.deepStrictEqual(buttons.map((b) => b.textContent), ['有道', 'Free Dict', '韦氏', '段落翻译', '段落总结']);
   assert(buttons.every(button => button.attributes.style.includes("text-align:center")), 'Every reader action button should center its label');
   assert(appended[0].attributes.style.includes("#282c34"), 'Default reader popup should use One Dark Pro colors');
-  assert(appended[0].children[0].attributes.style.includes('justify-content:center') && appended[0].children[1].attributes.style.includes('justify-content:center'), 'Both reader button rows should be centered');
+  const actionRows = appended[0].children.filter(child =>
+    child.children && child.children.some(node => node.attributes && node.attributes['data-zlai-action'])
+  );
+  assert.strictEqual(actionRows.length, 1, 'All five actions must share one toolbar row');
+  const actionRow = actionRows[0];
+  assert.strictEqual(appended[0].children[2], actionRow, 'The single action toolbar must be placed after the output panel');
+  assert(actionRow.attributes.style.includes('flex-wrap:nowrap'), 'The action toolbar must stay horizontal rather than stacking into rows');
+  assert(actionRow.children.every(button => button.attributes.style.includes('white-space:nowrap')), 'Action labels must remain on one line');
 
   const copyAllButtons = appended[0].querySelectorAll('button[data-zlai-copy-all]');
   assert.strictEqual(copyAllButtons.length, 1, 'The result popup should add exactly one Copy All button');
@@ -125,6 +132,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(resultText.readOnly && resultText.attributes.readonly === 'readonly', 'Result textarea must be read-only but focusable/selectable');
   assert(resultText.value.includes('a unit of language'), 'Dictionary result text should be placed in the textarea value');
   assert.strictEqual(resultText.wrap, 'soft', 'Result textarea should wrap long lines');
+  assert.strictEqual(resultText.rows, 5, 'Result textarea should use a shorter default height');
+  assert(resultText.attributes.style.includes('height:116px') && resultText.attributes.style.includes('max-height:150px'), 'Result textarea height must be bounded to keep the toolbar visible');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
   assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
   assert(resultText.attributes.style.includes('-moz-user-select:text') && resultText.attributes.style.includes('user-select:text'), 'Result textarea should explicitly allow native text selection');
@@ -134,11 +143,12 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(mouseDownPropagationStopped, 'Textarea mouse selection gestures should not bubble into PDF Reader selection handlers');
   assert.strictEqual(resultPanel.attributes.style.includes('overflow:auto'), true, 'Result panel should remain bounded and scrollable');
   const copyRow = appended[0].children.find(child => child.children && child.children.includes(copyAllButtons[0]));
-  assert.strictEqual(copyRow.style.display, 'flex', 'Copy All should appear after output is rendered');
+  assert.strictEqual(copyRow, actionRow, 'Copy All must share the single horizontal action toolbar');
+  assert.strictEqual(copyAllButtons[0].style.display, 'inline-block', 'Copy All should appear after output is rendered');
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
   assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
-  assert(appended[0].children[2].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
+  assert(appended[0].children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
   const appended2 = [];
   readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Second selected text.' }, reader: {}, doc, append: (node) => appended2.push(node) });
   assert.strictEqual(appended2.length, 1, 'annotation.text event shape should also render the popup');

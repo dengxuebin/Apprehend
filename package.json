@@ -1,8 +1,8 @@
 {
   "name": "zotero-local-ai-dictionary",
-  "version": "0.1.24",
+  "version": "0.1.25",
   "private": true,
-  "description": "Zotero 7-10 restartless plugin with read-only textarea dictionary and AI output plus a Copy All action.",
+  "description": "Zotero 7-10 restartless plugin with compact result layout with a horizontal action toolbar and Copy All.",
   "scripts": {
     "build": "python build.py",
     "test:smoke": "node tests/smoke.js && node tests/bootstrap-smoke.js && node tests/loader-smoke.js && node tests/service-smoke.js && node tests/model-launcher-smoke.js && node tests/preferences-smoke.js && node tests/restartless-lifecycle.js"
