@@ -1,8 +1,8 @@
 {
   "name": "zotero-local-ai-dictionary",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "private": true,
-  "description": "Zotero 7-10 restartless plugin with compact result layout with a horizontal action toolbar and Copy All.",
+  "description": "Zotero 7-10 restartless plugin with a five-action toolbar above a horizontally and vertically resizable result field and Copy All below.",
   "scripts": {
     "build": "python build.py",
     "test:smoke": "node tests/smoke.js && node tests/bootstrap-smoke.js && node tests/loader-smoke.js && node tests/service-smoke.js && node tests/model-launcher-smoke.js && node tests/preferences-smoke.js && node tests/restartless-lifecycle.js"
