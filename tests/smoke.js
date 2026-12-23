@@ -42,6 +42,7 @@ class FakeElement {
     const visit = (node) => {
       for (const child of node.children) {
         if (selector === 'button[data-zlai-action]' && child.tagName === 'button' && child.attributes['data-zlai-action']) found.push(child);
+        if (selector === 'button[data-zlai-copy-all]' && child.tagName === 'button' && child.attributes['data-zlai-copy-all']) found.push(child);
         visit(child);
       }
     };
@@ -53,8 +54,19 @@ class FakeElement {
 
 const readerHandlers = new Map();
 const prefs = {};
+const clipboardWrites = [];
 const context = {
   crypto: globalThis.crypto,
+  Components: {
+    classes: {
+      "@mozilla.org/widget/clipboardhelper;1": {
+        getService() {
+          return { copyString(value) { clipboardWrites.push(String(value)); } };
+        },
+      },
+    },
+    interfaces: { nsIClipboardHelper: {} },
+  },
   TextEncoder,
   URLSearchParams,
   rootURI: 'file:///addon/',
@@ -92,6 +104,25 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(buttons.every(button => button.attributes.style.includes("text-align:center")), 'Every reader action button should center its label');
   assert(appended[0].attributes.style.includes("#282c34"), 'Default reader popup should use One Dark Pro colors');
   assert(appended[0].children[0].attributes.style.includes('justify-content:center') && appended[0].children[1].attributes.style.includes('justify-content:center'), 'Both reader button rows should be centered');
+
+  const copyAllButtons = appended[0].querySelectorAll('button[data-zlai-copy-all]');
+  assert.strictEqual(copyAllButtons.length, 1, 'The result popup should add exactly one Copy All button');
+  assert.strictEqual(copyAllButtons[0].textContent, '复制全部');
+  assert(!appended[0].querySelectorAll('button[data-zlai-copy-selection]').length, 'No copy-selected button should be added');
+  const freeButton = buttons.find(button => button.attributes['data-zlai-action'] === 'free');
+  freeButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const resultPanel = appended[0].children.find(child => child.className === 'zlai-result');
+  const resultText = resultPanel.children.find(child => child.className === 'zlai-result-text');
+  assert(resultText && resultText.textContent.includes('a unit of language'), 'Dictionary result text should render as selectable text');
+  assert(resultPanel.attributes.style.includes('user-select:text'), 'Result panel should explicitly allow text selection');
+  assert(resultText.attributes.style.includes('user-select:text'), 'Result body should explicitly allow partial text selection');
+  const copyRow = appended[0].children.find(child => child.children && child.children.includes(copyAllButtons[0]));
+  assert.strictEqual(copyRow.style.display, 'flex', 'Copy All should appear after output is rendered');
+  copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
+  assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
+  assert.strictEqual(clipboardWrites[0], resultText.textContent, 'Copy All should copy only the output body, not the logo or auxiliary UI');
+  assert(appended[0].children[2].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
   const appended2 = [];
   readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Second selected text.' }, reader: {}, doc, append: (node) => appended2.push(node) });
   assert.strictEqual(appended2.length, 1, 'annotation.text event shape should also render the popup');
