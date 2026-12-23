@@ -535,16 +535,14 @@ var LocalAIDictionary = (function () {
       resultPanel.className = "zlai-result";
       resultPanel.setAttribute("style", [
         "display:none", "white-space:pre-wrap", "overflow-wrap:anywhere",
-        "max-height:190px", "overflow:auto", "padding:6px",
+        "width:100%", "overflow:visible", "padding:6px",
         "border:1px solid " + theme.border, "border-radius:7px",
         "background:" + theme.surface, "color:" + theme.foreground,
         "-moz-user-select:text", "user-select:text", "cursor:text",
       ].join(";"));
       root.appendChild(status);
-      root.appendChild(resultPanel);
 
-      // Keep all five actions and Copy All on a single compact toolbar below
-      // the output. The copy button is revealed only after a result is ready.
+      // Keep the five lookup/AI actions in a single row above the result.
       const actionRow = makeButtonRow(doc, root);
       const actionButtons = [
         ["有道", "youdao"],
@@ -555,21 +553,28 @@ var LocalAIDictionary = (function () {
       ];
       actionButtons.forEach(([label, action]) => addActionButton(doc, actionRow, label, action));
 
+      root.appendChild(resultPanel);
+
+      // Copy All has its own row below the resizable output and appears only
+      // after a result (or an error message) is available.
+      const copyRow = doc.createElement("div");
+      copyRow.setAttribute("style", "display:flex;justify-content:center;align-items:center;width:100%;padding:2px 0;");
+      root.appendChild(copyRow);
+
       const copyAllButton = doc.createElement("button");
       copyAllButton.type = "button";
       copyAllButton.textContent = "复制全部";
       copyAllButton.setAttribute("data-zlai-copy-all", "true");
       copyAllButton.setAttribute("aria-label", "复制当前词典或 AI 输出的全部正文");
       copyAllButton.setAttribute("style", [
-        "display:none", "flex:1 1 0", "margin:0", "padding:6px 4px", "min-width:0",
+        "display:none", "flex:0 0 auto", "margin:0", "padding:7px 18px", "min-width:120px",
         "border:1px solid " + theme.accent, "border-radius:6px",
         "background:" + theme.accent, "color:" + theme.accentForeground,
-        "font:inherit", "font-size:11px", "white-space:nowrap",
+        "font:inherit", "font-size:12px", "white-space:nowrap",
         "cursor:pointer", "text-align:center",
       ].join(";"));
       copyAllButton.style.display = "none";
-      copyAllButton.setAttribute("data-zlai-toolbar-copy", "true");
-      actionRow.appendChild(copyAllButton);
+      copyRow.appendChild(copyAllButton);
 
       let busy = false;
       let currentResultText = "";
@@ -697,10 +702,11 @@ var LocalAIDictionary = (function () {
     field.tabIndex = 0;
     field.value = String(value ?? "");
     field.setAttribute("style", [
-      "display:block", "width:100%", "height:116px", "min-height:96px", "max-height:150px",
-      "box-sizing:border-box", "padding:8px", "border:1px solid " + theme.border,
+      "display:block", "width:100%", "height:160px", "min-width:260px", "min-height:110px",
+      "max-width:none", "max-height:none", "box-sizing:border-box",
+      "padding:8px", "border:1px solid " + theme.border,
       "border-radius:5px", "background:" + theme.surface, "color:" + theme.foreground,
-      "font:inherit", "line-height:1.45", "resize:vertical", "overflow:auto",
+      "font:inherit", "line-height:1.45", "resize:both", "overflow:auto",
       "-moz-user-select:text", "user-select:text", "cursor:text",
     ].join(";"));
 
