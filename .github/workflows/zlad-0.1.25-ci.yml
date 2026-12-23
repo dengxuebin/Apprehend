@@ -3,7 +3,7 @@ name: Z_LAD 0.1.25 Compact Result Toolbar CI
 on:
   push:
     branches:
-      - feature/readonly-output-0.1.25
+      - feature/compact-result-toolbar-0.1.25
       - main
   pull_request:
     branches:
