@@ -640,7 +640,7 @@ var LocalAIDictionary = (function () {
     };
   }
 
-  function getFloatingWindowPlacement(event, ownerWindow) {
+  function getFloatingWindowPlacement(event, ownerWindow, requestedWidth, requestedHeight) {
     const screen = ownerWindow && ownerWindow.screen || {};
     const availLeft = Number.isFinite(Number(screen.availLeft)) ? Number(screen.availLeft) : 0;
     const availTop = Number.isFinite(Number(screen.availTop)) ? Number(screen.availTop) : 0;
@@ -652,14 +652,18 @@ var LocalAIDictionary = (function () {
     const gap = FLOATING_WINDOW_GAP;
     const screenRight = availLeft + availWidth;
     const screenBottom = availTop + availHeight;
-    const height = Math.min(FLOATING_WINDOW_DEFAULT_HEIGHT,
+    const desiredWidth = Number(requestedWidth) > 0
+      ? Math.round(Number(requestedWidth)) : FLOATING_WINDOW_DEFAULT_WIDTH;
+    const desiredHeight = Number(requestedHeight) > 0
+      ? Math.round(Number(requestedHeight)) : FLOATING_WINDOW_DEFAULT_HEIGHT;
+    const height = Math.min(desiredHeight,
       Math.max(FLOATING_WINDOW_MIN_HEIGHT, availHeight - margin * 2));
     const anchor = getSelectionPopupScreenRect(event, ownerWindow);
 
     if (!anchor) {
       // The event should normally expose .selection-popup. Keep an on-screen
       // emergency placement and emit a diagnostic if Zotero changes its UI.
-      const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, availWidth - margin * 2);
+      const width = Math.min(desiredWidth, Math.max(FLOATING_WINDOW_MIN_WIDTH, availWidth - margin * 2));
       return {
         width, height,
         left: Math.round(screenRight - width - margin),
@@ -675,9 +679,9 @@ var LocalAIDictionary = (function () {
     const rightSpace = Math.max(0, screenRight - margin - rightLeft);
     const leftSpace = Math.max(0, leftRight - (availLeft + margin));
     let side = "right";
-    if (rightSpace >= FLOATING_WINDOW_DEFAULT_WIDTH) {
+    if (rightSpace >= desiredWidth) {
       side = "right";
-    } else if (leftSpace >= FLOATING_WINDOW_DEFAULT_WIDTH) {
+    } else if (leftSpace >= desiredWidth) {
       side = "left";
     } else {
       side = rightSpace >= leftSpace ? "right" : "left";
@@ -685,7 +689,7 @@ var LocalAIDictionary = (function () {
 
     const sideSpace = side === "right" ? rightSpace : leftSpace;
     if (sideSpace >= FLOATING_WINDOW_MIN_WIDTH) {
-      const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, sideSpace);
+      const width = Math.min(desiredWidth, sideSpace);
       const anchorCenterY = (anchor.top + anchor.bottom) / 2;
       const minTop = availTop + margin;
       const maxTop = Math.max(minTop, screenBottom - height - margin);
@@ -710,7 +714,7 @@ var LocalAIDictionary = (function () {
     const verticalSpace = verticalSide === "below" ? belowSpace : aboveSpace;
     const fallbackHeight = Math.max(FLOATING_WINDOW_MIN_HEIGHT,
       Math.min(height, verticalSpace));
-    const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, availWidth - margin * 2);
+    const width = Math.min(desiredWidth, Math.max(FLOATING_WINDOW_MIN_WIDTH, availWidth - margin * 2));
     const anchorCenterX = (anchor.left + anchor.right) / 2;
     const minLeft = availLeft + margin;
     const maxLeft = screenRight - width - margin;
@@ -732,6 +736,38 @@ var LocalAIDictionary = (function () {
     floatingSelectionText = String(selectedText || "");
     if (floatingSelectionWindow && !floatingSelectionWindow.closed) {
       if (floatingSelectionWindowReady) {
+        // The native SelectionPopup is re-created/repositioned for every text
+        // selection. Recalculate its screen bounds every time; keeping the
+        // old Z_LAD position is what caused it to cover the native popup after
+        // the user selected text elsewhere in the Reader.
+        try {
+          const reuseOwnerWindow = (event && event.reader && event.reader._window) ||
+            (typeof Zotero.getMainWindow === "function" ? Zotero.getMainWindow() : null);
+          const currentWidth = Number(floatingSelectionWindow.outerWidth) || FLOATING_WINDOW_DEFAULT_WIDTH;
+          const currentHeight = Number(floatingSelectionWindow.outerHeight) || FLOATING_WINDOW_DEFAULT_HEIGHT;
+          const placement = getFloatingWindowPlacement(
+            event, reuseOwnerWindow, currentWidth, currentHeight
+          );
+          // If Zotero has not exposed a measurable selection popup yet, keep
+          // the last known safe position instead of jumping to a guessed edge.
+          if (placement.side !== "fallback-right-edge") {
+            if (typeof floatingSelectionWindow.resizeTo === "function" &&
+                (Math.round(currentWidth) !== placement.width ||
+                 Math.round(currentHeight) !== placement.height)) {
+              floatingSelectionWindow.resizeTo(placement.width, placement.height);
+            }
+            if (typeof floatingSelectionWindow.moveTo === "function") {
+              floatingSelectionWindow.moveTo(placement.left, placement.top);
+            }
+            log("repositioned reused selection window; size=" + placement.width + "x" +
+              placement.height + "; position=" + placement.left + "," + placement.top +
+              "; placement=" + placement.side);
+          } else {
+            log("selection popup bounds unavailable on reuse; keeping last safe window position");
+          }
+        } catch (error) {
+          log("reposition reused selection window failed", error && error.stack ? error.stack : errorMessage(error));
+        }
         renderSelectionPanel(floatingSelectionWindow, floatingSelectionText);
       }
       try { floatingSelectionWindow.focus(); } catch (_) {}
