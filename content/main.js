@@ -625,11 +625,8 @@ var LocalAIDictionary = (function () {
             logo.onerror = () => { logo.style.display = "none"; };
             resultPanel.appendChild(logo);
           }
-          const resultText = doc.createElement("div");
-          resultText.className = "zlai-result-text";
-          resultText.setAttribute("style", "white-space:pre-wrap;overflow-wrap:anywhere;-moz-user-select:text;user-select:text;cursor:text");
           currentResultText = String(result || "服务没有返回可显示的内容。");
-          resultText.textContent = currentResultText;
+          const resultText = makeSelectableResultField(doc, theme, currentResultText);
           resultPanel.appendChild(resultText);
           if (action === "mw") {
             const note = doc.createElement("div");
@@ -665,7 +662,7 @@ var LocalAIDictionary = (function () {
           }
           log("action failed: " + action + "; " + safeErrorMessage(error));
           currentResultText = "请求失败：" + safeErrorMessage(error);
-          resultPanel.textContent = currentResultText;
+          resultPanel.replaceChildren(makeSelectableResultField(doc, theme, currentResultText));
           resultPanel.style.display = "block";
           copyActionRow.style.display = currentResultText ? "flex" : "none";
           status.textContent = actionLabel(action) + "：失败";
@@ -686,6 +683,37 @@ var LocalAIDictionary = (function () {
     } catch (error) {
       log("selection popup error", error && error.stack ? error.stack : errorMessage(error));
     }
+  }
+
+  function makeSelectableResultField(doc, theme, value) {
+    const field = doc.createElement("textarea");
+    field.className = "zlai-result-text";
+    field.setAttribute("data-zlai-result-text", "true");
+    field.setAttribute("aria-label", "词典或 AI 输出正文；可拖选部分文字并按 Ctrl+C 复制");
+    field.setAttribute("readonly", "readonly");
+    field.setAttribute("aria-readonly", "true");
+    field.readOnly = true;
+    field.wrap = "soft";
+    field.rows = 10;
+    field.spellcheck = false;
+    field.tabIndex = 0;
+    field.value = String(value ?? "");
+    field.setAttribute("style", [
+      "display:block", "width:100%", "min-height:120px", "max-height:280px",
+      "box-sizing:border-box", "padding:8px", "border:1px solid " + theme.border,
+      "border-radius:5px", "background:" + theme.surface, "color:" + theme.foreground,
+      "font:inherit", "line-height:1.45", "resize:vertical", "overflow:auto",
+      "-moz-user-select:text", "user-select:text", "cursor:text",
+    ].join(";"));
+
+    // Keep PDF Reader popup handlers from treating text-selection gestures
+    // inside the result field as a new PDF text selection or dismiss action.
+    // Do not prevent the default behavior: native textarea selection and Ctrl+C
+    // must remain available to Zotero/Firefox.
+    ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick"].forEach((type) => {
+      field.addEventListener(type, (event) => event.stopPropagation());
+    });
+    return field;
   }
 
   function makeButtonRow(doc, root) {
