@@ -63,7 +63,7 @@ The build script creates `dist/ZoteroPlugin_0123.xpi` and runs package-level val
 
 ## Validation scope
 
-Automated smoke tests, manifest checks, package checks, and XPI archive integrity were run for 0.1.22. A live end-to-end test inside the user's Zotero/Windows environment was not performed as part of this release preparation.
+Automated smoke tests and build/package validation are defined for 0.1.23; a live end-to-end test inside the user's Zotero/Windows environment is still required before publishing the XPI. A live end-to-end test inside the user's Zotero/Windows environment was not performed as part of this release preparation.
 
 ## License
 
