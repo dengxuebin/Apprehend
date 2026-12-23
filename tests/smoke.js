@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.28');
+assert.strictEqual(manifest.version, '0.1.29');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -12,7 +12,7 @@ const popupDocument = fs.readFileSync(require('path').join(__dirname, '..', 'con
 const popupStyles = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.css'), 'utf8');
 assert(popupDocument.includes('popup-window.js') && popupDocument.includes('zlai-popup-host'), 'Standalone window document must load its bootstrap script and expose the plugin host');
 assert(popupSource.includes('window.arguments') && popupSource.includes('args.onReady(window)'), 'Standalone window must pass its chrome window back to the plugin');
-assert(popupStyles.includes('min-width: 620px') && popupStyles.includes('min-height: 440px'), 'Standalone window must have a practical minimum size');
+assert(popupStyles.includes('min-width: 620px') && popupStyles.includes('min-height: 180px'), 'Standalone window must allow compact stacked dimensions');
 assert(mainSource.includes('https://www.youdao.com/w/'), 'Youdao must use the no-key web dictionary endpoint');
 assert(!mainSource.includes('https://openapi.youdao.com/v2/dict'), 'Youdao button must not require Zhiyun API keys');
 assert(mainSource.includes('当前任务是【总结】，不是翻译'), 'Summary prompt must explicitly request summarization');
@@ -113,10 +113,12 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(typeof readerHandlers.get('renderToolbar'), 'function');
   const appended = [];
   const popupWindow = new FakeElement('window');
-  popupWindow.outerWidth = 760;
-  popupWindow.outerHeight = 620;
+  popupWindow.outerWidth = 620;
+  popupWindow.outerHeight = 380;
   popupWindow.closed = false;
   popupWindow.resizeCalls = [];
+  popupWindow.positionCalls = [];
+  popupWindow.moveTo = (left, top) => { popupWindow.screenX = left; popupWindow.screenY = top; popupWindow.positionCalls.push([left, top]); };
   popupWindow.resizeTo = (width, height) => {
     popupWindow.outerWidth = width;
     popupWindow.outerHeight = height;
@@ -133,7 +135,17 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   popupWindow.document = popupDoc;
   let openDialogCalls = 0;
   let openDialogArguments = null;
+  const nativeSelectionPopup = {
+    ownerDocument: null,
+    getBoundingClientRect() { return { left: 480, top: 280, right: 740, bottom: 330 }; },
+  };
   const parentWindow = {
+    mozInnerScreenX: 100,
+    mozInnerScreenY: 60,
+    screen: { availLeft: 0, availTop: 0, availWidth: 1920, availHeight: 1080 },
+    document: {
+      querySelector(selector) { return selector === '.selection-popup' ? nativeSelectionPopup : null; },
+    },
     openDialog(url, name, features, args) {
       openDialogCalls++;
       openDialogArguments = { url, name, features, args };
@@ -143,14 +155,20 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
       return popupWindow;
     },
   };
+  nativeSelectionPopup.ownerDocument = { defaultView: parentWindow };
   const doc = { createElement: (tag) => new FakeElement(tag), defaultView: new FakeElement('reader-window') };
   readerHandlers.get('renderTextSelectionPopup')({
     params: { annotation: { text: 'word' } },
-    reader: { _window: parentWindow }, doc, append: (node) => appended.push(node),
+    reader: { _window: parentWindow, _iframeWindow: parentWindow }, doc, append: (node) => appended.push(node),
   });
   assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
   assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
-  assert(openDialogArguments.features.includes('width=760') && openDialogArguments.features.includes('height=620'), 'Standalone window must open with a practical initial size');
+  assert(openDialogArguments.features.includes('width=620') && openDialogArguments.features.includes('height=380'), 'Standalone window must open with compact Zotero-adjacent dimensions');
+  assert(openDialogArguments.features.includes('left=400') && openDialogArguments.features.includes('top=402'), 'Standalone window must be positioned below the native selection popup with a clear gap');
+  assert.deepStrictEqual(popupWindow.positionCalls[0], [400, 402], 'The native window position should be applied after the chrome window loads');
+  assert.strictEqual(popupWindow.outerWidth, 620, 'The standalone window should start at the compact width');
+  assert.strictEqual(popupWindow.outerHeight, 380, 'The standalone window should start at the compact height');
+  assert(popupWindow.screenY >= 60 + 330 + 12, 'The independent window must not overlap the native Zotero selection popup');
   assert(popupWindow.focused, 'The standalone window should be focused when a selection is made');
   assert(popupHost.children.length === 1, 'The independent window host should contain the Z_LAD interface');
   const popupRoot = popupHost.children[0];
@@ -188,6 +206,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(resultText.attributes.style.includes('width:100%') && resultText.attributes.style.includes('height:100%'), 'Result textarea must fill the resize frame');
   assert(resultText.attributes.style.includes('resize:both'), 'The result field must retain standard manual text-area resizing');
   assert(mainSource.includes('popupWindow.resizeTo(nextWidth, nextHeight)'), 'Visible resize handles must resize the native standalone window');
+  assert(mainSource.includes('getFloatingWindowPlacement') && mainSource.includes('aboveSpace') && mainSource.includes('belowSpace'), 'Initial placement must choose the available space above or below Zotero selection popup');
+  assert(mainSource.includes('popupWindow.moveTo(placement.left, placement.top)'), 'The standalone window must apply the calculated desktop position');
   assert(mainSource.includes('dialog=no') && mainSource.includes('resizable=yes'), 'The selection tool window must be non-modal and OS-resizable');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
   assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
@@ -205,12 +225,12 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   rightHandle.listeners.mousedown({ button: 0, clientX: 100, clientY: 50, preventDefault() { resizeDownPrevented = true; }, stopPropagation() {} });
   assert(resizeDownPrevented, 'Resize drag should prevent selection while starting');
   popupWindow.listeners.mousemove({ clientX: 180, clientY: 50, preventDefault() {} });
-  assert.strictEqual(popupWindow.outerWidth, 840, 'Dragging the right edge 80px must resize the native window width by 80px');
+  assert.strictEqual(popupWindow.outerWidth, 700, 'Dragging the right edge 80px must resize the native window width by 80px');
   popupWindow.listeners.mouseup({});
   assert.strictEqual(popupWindow.listeners.mousemove, undefined, 'Horizontal drag listeners must be removed after release');
   bottomHandle.listeners.mousedown({ button: 0, clientX: 20, clientY: 100, preventDefault() {}, stopPropagation() {} });
   popupWindow.listeners.mousemove({ clientX: 20, clientY: 175, preventDefault() {} });
-  assert.strictEqual(popupWindow.outerHeight, 695, 'Dragging the bottom edge 75px must resize the native window height by 75px');
+  assert.strictEqual(popupWindow.outerHeight, 455, 'Dragging the bottom edge 75px must resize the native window height by 75px');
   popupWindow.listeners.mouseup({});
   assert.strictEqual(popupWindow.listeners.mousemove, undefined, 'Vertical drag listeners must be removed after release');
   const copyRow = popupRoot.children.find(child => child.children && child.children.includes(copyAllButtons[0]));
