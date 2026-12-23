@@ -284,6 +284,10 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(copyAllButtons[0].style.display, 'inline-block', 'Copy All should appear after output is rendered');
   assert.strictEqual(copyRow.style.display, 'flex', 'The lower Copy All row should appear only after the action returns a result');
 
+  copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
+  assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
+  assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
+  assert(popupRoot.children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
   // The Merriam-Webster website action belongs in a compact top-right header.
   prefs['extensions.zotero.localAIDictionary.mwDictionaryKey'] = 'smoke-test-key';
   const mwButton = buttons.find(button => button.attributes['data-zlai-action'] === 'mw');
@@ -296,10 +300,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(mwHeader.children[0].attributes.style.includes('background:transparent') && mwHeader.children[0].attributes.style.includes('border:0'), 'Merriam-Webster website action should be a compact, borderless text-style control');
   mwHeader.children[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.deepStrictEqual(launchedUrls, ['https://www.merriam-webster.com/dictionary/word'], '官网释义 must open the current selected word on Merriam-Webster');
-  copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
-  assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
-  assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
-  assert(popupRoot.children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
+
   // A new selection can move Zotero's native popup. The already-open Z_LAD
   // window must be repositioned beside this new popup rather than left at the
   // coordinates from the first selection.
@@ -309,7 +310,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame }, doc,
   });
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
-  assert.deepStrictEqual(popupWindow.positionCalls[2], [712, 477], 'A reused Z_LAD window must return to its compact height beside the native popup at its new location');
+  assert.deepStrictEqual(popupWindow.positionCalls[3], [712, 477], 'A reused Z_LAD window must return to its compact height beside the native popup at its new location');
   assert.strictEqual(popupWindow.outerWidth, 640, 'Repositioning must preserve the user-resized window width when it fits');
   assert.strictEqual(popupWindow.outerHeight, 116, 'A new selection should collapse the lower result area again until another action button is pressed');
   assert(popupHost.children[0].children[2].attributes.style.includes('display:none'), 'The lower result panel should be hidden again for a new selection');
