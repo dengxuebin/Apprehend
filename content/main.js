@@ -757,21 +757,21 @@ var LocalAIDictionary = (function () {
           );
           // If Zotero has not exposed a measurable selection popup yet, keep
           // the last known safe position instead of jumping to a guessed edge.
-          if (placement.side !== "fallback-right-edge") {
-            if (typeof floatingSelectionWindow.resizeTo === "function" &&
-                (Math.round(currentWidth) !== placement.width ||
-                 Math.round(currentHeight) !== placement.height)) {
-              floatingSelectionWindow.resizeTo(placement.width, placement.height);
-            }
-            if (typeof floatingSelectionWindow.moveTo === "function") {
-              floatingSelectionWindow.moveTo(placement.left, placement.top);
-            }
-            log("repositioned reused selection window; size=" + placement.width + "x" +
-              placement.height + "; position=" + placement.left + "," + placement.top +
-              "; placement=" + placement.side);
-          } else {
-            log("selection popup bounds unavailable on reuse; keeping last safe window position");
+          // Always collapse the result area, even if Zotero temporarily
+          // fails to expose the native popup bounds. Only skip movement in
+          // that case so the window keeps its last known safe position.
+          if (typeof floatingSelectionWindow.resizeTo === "function" &&
+              (Math.round(currentWidth) !== placement.width ||
+               Math.round(currentHeight) !== placement.height)) {
+            floatingSelectionWindow.resizeTo(placement.width, placement.height);
           }
+          if (placement.side !== "fallback-right-edge" &&
+              typeof floatingSelectionWindow.moveTo === "function") {
+            floatingSelectionWindow.moveTo(placement.left, placement.top);
+          }
+          log("repositioned reused selection window; size=" + placement.width + "x" +
+            placement.height + "; position=" + placement.left + "," + placement.top +
+            "; placement=" + placement.side);
         } catch (error) {
           log("reposition reused selection window failed", error && error.stack ? error.stack : errorMessage(error));
         }
@@ -959,7 +959,8 @@ var LocalAIDictionary = (function () {
           if (popupWindow && typeof popupWindow.resizeTo === "function") {
             popupWindow.resizeTo(placement.width, placement.height);
           }
-          if (popupWindow && typeof popupWindow.moveTo === "function") {
+          if (placement.side !== "fallback-right-edge" &&
+              popupWindow && typeof popupWindow.moveTo === "function") {
             popupWindow.moveTo(placement.left, placement.top);
           }
           floatingSelectionExpandedHeight = placement.height;
@@ -997,6 +998,8 @@ var LocalAIDictionary = (function () {
             return;
           }
           log("action completed: " + action + "; resultLength=" + String(result || "").length);
+          // Remove the pending indicator before attaching the actual result.
+          resultPanel.replaceChildren();
           if (action === "mw") {
             const logo = doc.createElement("img");
             logo.src = "https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png";
