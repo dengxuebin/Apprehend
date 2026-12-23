@@ -4,7 +4,7 @@
       "updates": [
         {
           "version": "1.0.0",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/Apprehend_1.0.0.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/Apprehend_1.0.0.xpi",
           "update_hash": "sha256:1b7e35e4f5ad326b622498b0d9aa7945b3553286e5e95ea9ba74b5fb19e2b085",
           "applications": {
             "zotero": {
@@ -15,7 +15,7 @@
         },
         {
           "version": "0.1.36",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0136.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0136.xpi",
           "update_hash": "sha256:f646588201625043e1b4d963be03a175605b5bfd72a358b17288bbf355d60b3a",
           "applications": {
             "zotero": {
@@ -26,7 +26,7 @@
         },
         {
           "version": "0.1.35",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0135.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0135.xpi",
           "update_hash": "sha256:addfc63a2c466e4470f9beb1e0c92104c1b24263b4d13b5b8bab7fb304b7caa0",
           "applications": {
             "zotero": {
@@ -37,7 +37,7 @@
         },
         {
           "version": "0.1.34",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0134.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0134.xpi",
           "update_hash": "sha256:68c6c54aa4441c4cd63e684c62d3df9ce1bfa88bb9c912e5304bdc00569e28aa",
           "applications": {
             "zotero": {
@@ -48,7 +48,7 @@
         },
         {
           "version": "0.1.33",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0133.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0133.xpi",
           "update_hash": "sha256:65f451495ae200837b035dae796224670b984fd1ab47c05d788de8d0903fec47",
           "applications": {
             "zotero": {
@@ -59,7 +59,7 @@
         },
         {
           "version": "0.1.32",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0132.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0132.xpi",
           "update_hash": "sha256:c74bfffbe310e147fd00f5ab039d1aece972a5abd802e721454533aac48828be",
           "applications": {
             "zotero": {
@@ -70,7 +70,7 @@
         },
         {
           "version": "0.1.31",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0131.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0131.xpi",
           "update_hash": "sha256:5db18c6f5b69274b49712b899e41c1edeb452d443fe14790f4d68c9f53a169cc",
           "applications": {
             "zotero": {
@@ -81,7 +81,7 @@
         },
         {
           "version": "0.1.30",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0130.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0130.xpi",
           "update_hash": "sha256:b319ea4c65eae151e994a49da99d548c3d40c6a4c51b8c50673577fb5a0be4d2",
           "applications": {
             "zotero": {
@@ -92,7 +92,7 @@
         },
         {
           "version": "0.1.29",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0129.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0129.xpi",
           "update_hash": "sha256:f6f940062a26c6013acdb2e0a11bc11221c5df9901290bb2469a3c02096f7117",
           "applications": {
             "zotero": {
@@ -103,7 +103,7 @@
         },
         {
           "version": "0.1.28",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0128.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0128.xpi",
           "update_hash": "sha256:3ac7bed9f062a36ef03e332d579ddb93d358d889c863da8793f860d6fe9230e3",
           "applications": {
             "zotero": {
@@ -114,7 +114,7 @@
         },
         {
           "version": "0.1.27",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0127.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0127.xpi",
           "update_hash": "sha256:3ece533b993a05980cae686ceee178f133bdca4fa7e18dcaa34ec10e7103bb02",
           "applications": {
             "zotero": {
@@ -125,7 +125,7 @@
         },
         {
           "version": "0.1.26",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0126.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0126.xpi",
           "update_hash": "sha256:35c1151b1d42b5b690f6067c06a5d9f7e93f966e0fbcd9450e4a42d8bdcaed8d",
           "applications": {
             "zotero": {
@@ -136,7 +136,7 @@
         },
         {
           "version": "0.1.25",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0125.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0125.xpi",
           "update_hash": "sha256:a3d91bc22859659fee61975db700ccd690a7dae5830a2c212c30db8a23a1fb9f",
           "applications": {
             "zotero": {
@@ -147,7 +147,7 @@
         },
         {
           "version": "0.1.24",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0124.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0124.xpi",
           "update_hash": "sha256:56d6dfe493f519730cf4c59fb3ca4a9e5f3edc083661a8287e170816a0b0fb24",
           "applications": {
             "zotero": {
@@ -158,7 +158,7 @@
         },
         {
           "version": "0.1.23",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0123.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0123.xpi",
           "update_hash": "sha256:e979f1d0092bcf7c90780ea289197bf54270a68d69ee3deaa6b53df8df31ab17",
           "applications": {
             "zotero": {
@@ -169,7 +169,7 @@
         },
         {
           "version": "0.1.22",
-          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0122.xpi",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/ZoteroPlugin_0122.xpi",
           "update_hash": "sha256:e1d8c99c86f13b9186c0971e68e371d62492ac5df4f220fd3023bc60bd85a60c",
           "applications": {
             "zotero": {

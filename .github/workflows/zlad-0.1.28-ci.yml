@@ -98,7 +98,7 @@ jobs:
 
           update_entry = {
               "version": "1.0.0",
-              "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/Apprehend_1.0.0.xpi",
+              "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/Apprehend_1.0.0.xpi",
               "update_hash": "sha256:" + xpi_hash,
               "applications": {
                   "zotero": {

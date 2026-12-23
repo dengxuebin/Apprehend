@@ -17,7 +17,7 @@ Apprehend brings dictionary lookup, local GGUF paragraph translation and summari
 - The add-on display name in Zotero is now **Apprehend**.
 - The independent floating-window title, settings category, and settings-page heading now use **Apprehend 1.0**.
 - This release upgrades Z_LAD 0.1.36 in place: the internal add-on ID, chrome resource namespace, preference keys, saved API keys, themes, model paths, ports, prompts, and providers remain unchanged.
-- The source repository and update-manifest URL remain at `dengxuebin/Z_LAD` so existing installations can receive the update through their current update channel.
+- The project is now hosted at `dengxuebin/Apprehend`. The existing add-on ID and preference keys remain unchanged; the update manifest uses the renamed repository path.
 
 ## 0.1.36 — Fix Right-Click Copy in Firefox/Zotero
 
