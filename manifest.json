@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Zotero Local AI & Dictionary",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "description": "Zotero 7-10 restartless plugin with a compact side-by-side resizable floating window for selected text tools and results.",
   "homepage_url": "https://github.com/dengxuebin/Z_LAD",
   "applications": {
