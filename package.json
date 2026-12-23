@@ -1,6 +1,6 @@
 {
   "name": "zotero-local-ai-dictionary",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "private": true,
   "description": "Zotero 7-10 restartless plugin with a compact side-by-side resizable floating selection window.",
   "scripts": {
