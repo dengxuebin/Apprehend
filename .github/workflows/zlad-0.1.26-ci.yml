@@ -1,0 +1,141 @@
+name: Z_LAD 0.1.26 Resizable Result Panel CI
+
+on:
+  push:
+    branches:
+      - feature/resizable-result-panel-0.1.26
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run full smoke-test suite
+        run: npm run test:smoke
+
+      - name: Build installable XPI
+        run: python build.py
+
+      - name: Verify reproducible XPI build
+        shell: bash
+        run: |
+          cp dist/ZoteroPlugin_0126.xpi /tmp/ZoteroPlugin_0126.first.xpi
+          python build.py
+          cmp --silent /tmp/ZoteroPlugin_0126.first.xpi dist/ZoteroPlugin_0126.xpi
+
+      - name: Calculate SHA256
+        id: checksum
+        shell: bash
+        run: |
+          SHA256="$(sha256sum dist/ZoteroPlugin_0126.xpi | awk '{print $1}')"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "$SHA256  ZoteroPlugin_0126.xpi" | tee dist/SHA256SUMS.txt
+
+      - name: Upload XPI build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Z_LAD_0.1.26_XPI
+          path: |
+            dist/ZoteroPlugin_0126.xpi
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download tested XPI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Z_LAD_0.1.26_XPI
+          path: release_upload
+
+      - name: Publish XPI and update Zotero update manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p releases
+          cp release_upload/ZoteroPlugin_0126.xpi releases/ZoteroPlugin_0126.xpi
+          cp release_upload/SHA256SUMS.txt /tmp/Z_LAD_0126_SHA256SUMS.txt
+          cp release_upload/SHA256SUMS.txt releases/SHA256SUMS_0.1.26.txt
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          checksum_line = Path("/tmp/Z_LAD_0126_SHA256SUMS.txt").read_text(encoding="utf-8").strip()
+          xpi_hash = checksum_line.split()[0]
+          if len(xpi_hash) != 64 or any(ch not in "0123456789abcdef" for ch in xpi_hash.lower()):
+              raise SystemExit("Invalid XPI SHA256 from tested build artifact")
+
+          update_entry = {
+              "version": "0.1.26",
+              "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0126.xpi",
+              "update_hash": "sha256:" + xpi_hash,
+              "applications": {
+                  "zotero": {
+                      "strict_min_version": "7.0",
+                      "strict_max_version": "10.0.*"
+                  }
+              }
+          }
+
+          for path in (Path("updates.json"), Path("releases/updates.json")):
+              data = json.loads(path.read_text(encoding="utf-8"))
+              addon = data["addons"]["zotero-local-ai-dictionary@openai.local"]
+              old_updates = addon.get("updates", [])
+              addon["updates"] = [update_entry] + [
+                  item for item in old_updates if item.get("version") != "0.1.26"
+              ]
+              path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+          checksum_path = Path("releases/SHA256SUMS.txt")
+          old = checksum_path.read_text(encoding="utf-8").rstrip()
+          new_line = xpi_hash + "  releases/ZoteroPlugin_0126.xpi"
+          lines = [line for line in old.splitlines() if "ZoteroPlugin_0126.xpi" not in line]
+          lines.append(new_line)
+          checksum_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          print("Published XPI SHA256:", xpi_hash)
+          PY
+
+      - name: Commit release files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add updates.json releases/updates.json releases/ZoteroPlugin_0126.xpi releases/SHA256SUMS.txt releases/SHA256SUMS_0.1.26.txt
+          if git diff --cached --quiet; then
+            echo "Release files are already up to date."
+            exit 0
+          fi
+          git commit -m "Publish Z_LAD 0.1.26 XPI [skip ci]"
+          git push origin main
+
