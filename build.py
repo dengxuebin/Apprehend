@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0136.xpi"
+XPI_NAME = "Apprehend_1.0.0.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,9 +29,21 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.36":
-        raise SystemExit("manifest.json version must be 0.1.36")
+    if manifest.get("version") != "1.0.0":
+        raise SystemExit("manifest.json version must be 1.0.0")
+    if manifest.get("name") != "Apprehend":
+        raise SystemExit("manifest.json name must be Apprehend")
+    popup_page = (ROOT / "content" / "popup.xhtml").read_text(encoding="utf-8")
+    preferences_page = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")
+    if "<title>Apprehend 1.0</title>" not in popup_page:
+        raise SystemExit("Standalone window title must be Apprehend 1.0")
+    if "<html:h2>Apprehend 1.0 设置</html:h2>" not in preferences_page:
+        raise SystemExit("Preference pane heading must identify Apprehend 1.0")
+    if 'label: "Apprehend 1.0"' not in main_source:
+        raise SystemExit("Zotero preference category must be labelled Apprehend 1.0")
     zotero = manifest.get("applications", {}).get("zotero", {})
+    if zotero.get("id") != "zotero-local-ai-dictionary@openai.local":
+        raise SystemExit("The existing add-on ID must remain unchanged for in-place upgrades")
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
     if missing:
@@ -50,7 +62,7 @@ def validate_manifest() -> None:
     if 'data-zlai-copy-selection' in main_source:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     if 'flex-wrap:nowrap' not in main_source:
-        raise SystemExit("Standalone Z_LAD window must keep all five action buttons in one compact horizontal toolbar")
+        raise SystemExit("Standalone Apprehend window must keep all five action buttons in one compact horizontal toolbar")
     for required in ('FLOATING_WINDOW_DEFAULT_WIDTH = 560', 'FLOATING_WINDOW_DEFAULT_HEIGHT = 360', 'FLOATING_WINDOW_MIN_WIDTH = 320', 'FLOATING_WINDOW_MIN_HEIGHT = 180', 'getSelectionPopupScreenRect', 'getFloatingWindowPlacement', 'rightSpace', 'leftSpace', 'readerBrowser.getBoundingClientRect()', '"side-" + side', 'eventDocument.querySelector(".selection-popup")', 'popupWindow.moveTo(placement.left, placement.top)', 'Math.max(FLOATING_WINDOW_MIN_WIDTH', 'Math.max(FLOATING_WINDOW_MIN_HEIGHT'):
         if required not in main_source:
             raise SystemExit(f"Compact non-overlapping window placement is missing: {required}")
