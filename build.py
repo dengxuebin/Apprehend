@@ -51,6 +51,12 @@ def validate_manifest() -> None:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     if 'flex-wrap:nowrap' not in main_source:
         raise SystemExit("Standalone Z_LAD window must keep all five action buttons in one compact horizontal toolbar")
+    for required in ('FLOATING_WINDOW_DEFAULT_WIDTH = 620', 'FLOATING_WINDOW_DEFAULT_HEIGHT = 380', 'getSelectionPopupScreenRect', 'getFloatingWindowPlacement', 'aboveSpace', 'belowSpace', 'popupWindow.moveTo(placement.left, placement.top)'):
+        if required not in main_source:
+            raise SystemExit(f"Compact non-overlapping window placement is missing: {required}")
+    popup_styles = (ROOT / "content" / "popup.css").read_text(encoding="utf-8")
+    if "min-height: 180px" not in popup_styles:
+        raise SystemExit("Standalone window must permit a reduced height on shorter displays")
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")
