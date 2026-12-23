@@ -3,6 +3,17 @@
     "zotero-local-ai-dictionary@openai.local": {
       "updates": [
         {
+          "version": "0.1.36",
+          "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0136.xpi",
+          "update_hash": "sha256:f646588201625043e1b4d963be03a175605b5bfd72a358b17288bbf355d60b3a",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "7.0",
+              "strict_max_version": "10.0.*"
+            }
+          }
+        },
+        {
           "version": "0.1.35",
           "update_link": "https://raw.githubusercontent.com/dengxuebin/Z_LAD/main/releases/ZoteroPlugin_0135.xpi",
           "update_hash": "sha256:addfc63a2c466e4470f9beb1e0c92104c1b24263b4d13b5b8bab7fb304b7caa0",
