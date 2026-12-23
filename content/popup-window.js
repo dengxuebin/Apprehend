@@ -16,7 +16,7 @@
       try {
         args.onReady(window);
       } catch (error) {
-        try { console.error("[Z_LAD] popup initialization failed", error); } catch (_) {}
+        try { console.error("[Apprehend] popup initialization failed", error); } catch (_) {}
       }
     }
   }, { once: true });

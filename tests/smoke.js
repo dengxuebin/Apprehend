@@ -2,14 +2,18 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.36');
+assert.strictEqual(manifest.version, '1.0.0');
+assert.strictEqual(manifest.name, 'Apprehend', 'Zotero installed add-on display name must be Apprehend');
+assert.strictEqual(manifest.applications.zotero.id, 'zotero-local-ai-dictionary@openai.local', 'Branding rename must preserve the existing add-on ID');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
 const mainSource = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'main.js'), 'utf8');
 const popupSource = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup-window.js'), 'utf8');
 const popupDocument = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.xhtml'), 'utf8');
+assert(mainSource.includes('label: "Apprehend 1.0"'), 'Zotero settings category must be labelled Apprehend 1.0');
 const popupStyles = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.css'), 'utf8');
+assert(popupDocument.includes('<title>Apprehend 1.0</title>'), 'Floating window title must be Apprehend 1.0');
 assert(popupDocument.includes('popup-window.js') && popupDocument.includes('zlai-popup-host'), 'Standalone window document must load its bootstrap script and expose the plugin host');
 assert(popupSource.includes('window.arguments') && popupSource.includes('args.onReady(window)'), 'Standalone window must pass its chrome window back to the plugin');
 assert(popupStyles.includes('min-width: 320px') && popupStyles.includes('min-height: 80px'), 'Standalone window must allow toolbar-only collapsed dimensions');
@@ -186,7 +190,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame },
     doc, append: (node) => appended.push(node),
   });
-  assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
+  assert.strictEqual(appended.length, 0, 'Apprehend must not insert its full UI into Zotero shared selection popup');
   assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
   assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=116'), 'Standalone window must initially open in compact toolbar-only height');
   assert(openDialogArguments.features.includes('left=892') && openDialogArguments.features.includes('top=377'), 'Compact toolbar-only window must be positioned beside the native selection popup');
@@ -198,13 +202,13 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(mainSource.includes('eventDocument.querySelector(".selection-popup")'), 'Placement must measure the native popup in the Reader event document');
   assert(mainSource.includes('readerBrowser.getBoundingClientRect()'), 'Placement must translate Reader iframe coordinates through Zotero browser bounds');
   assert(popupWindow.focused, 'The standalone window should be focused when a selection is made');
-  assert(popupHost.children.length === 1, 'The independent window host should contain the Z_LAD interface');
+  assert(popupHost.children.length === 1, 'The independent window host should contain the Apprehend interface');
   const popupRoot = popupHost.children[0];
   const buttons = popupRoot.querySelectorAll('button[data-zlai-action]');
   assert.deepStrictEqual(buttons.map((b) => b.textContent), ['有道', 'Free Dict', '韦氏', '段落翻译', '段落总结']);
   assert(buttons.every(button => button.attributes.style.includes("text-align:center")), 'Every reader action button should center its label');
   assert(popupRoot.attributes.style.includes("#282c34"), 'Default standalone panel should use One Dark Pro colors');
-  assert(popupRoot.attributes.style.includes('height:100%') && popupRoot.attributes.style.includes('width:100%'), 'Z_LAD UI must fill the resizable standalone window');
+  assert(popupRoot.attributes.style.includes('height:100%') && popupRoot.attributes.style.includes('width:100%'), 'Apprehend UI must fill the resizable standalone window');
   const actionRows = popupRoot.children.filter(child =>
     child.children && child.children.some(node => node.attributes && node.attributes['data-zlai-action'])
   );
@@ -338,7 +342,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   mwHeader.children[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.deepStrictEqual(launchedUrls, ['https://www.merriam-webster.com/dictionary/word'], '官网释义 must open the current selected word on Merriam-Webster');
 
-  // A new selection can move Zotero's native popup. The already-open Z_LAD
+  // A new selection can move Zotero's native popup. The already-open Apprehend
   // window must be repositioned beside this new popup rather than left at the
   // coordinates from the first selection.
   nativePopupRect = { left: 300, top: 380, right: 560, bottom: 430 };
@@ -347,7 +351,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame }, doc,
   });
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
-  assert.deepStrictEqual(popupWindow.positionCalls[3], [712, 477], 'A reused Z_LAD window must return to its compact height beside the native popup at its new location');
+  assert.deepStrictEqual(popupWindow.positionCalls[3], [712, 477], 'A reused Apprehend window must return to its compact height beside the native popup at its new location');
   assert.strictEqual(popupWindow.outerWidth, 640, 'Repositioning must preserve the user-resized window width when it fits');
   assert.strictEqual(popupWindow.outerHeight, 116, 'A new selection should collapse the lower result area again until another action button is pressed');
   assert(popupHost.children[0].children[2].attributes.style.includes('display:none'), 'The lower result panel should be hidden again for a new selection');

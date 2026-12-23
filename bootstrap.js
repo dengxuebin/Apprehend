@@ -10,7 +10,7 @@ var activePluginVersion = null;
 var lifecycleQueue = Promise.resolve();
 
 function addonLog(message) {
-  try { Zotero.debug("[LocalAIDictionary][bootstrap] " + message); }
+  try { Zotero.debug("[Apprehend][bootstrap] " + message); }
   catch (_) {}
 }
 

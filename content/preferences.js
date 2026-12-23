@@ -177,7 +177,7 @@
   }
 
   function logPref(message) {
-    try { Zotero.debug("[LocalAIDictionary][preferences] " + message); } catch (_) {}
+    try { Zotero.debug("[Apprehend][preferences] " + message); } catch (_) {}
   }
 
   function save() {

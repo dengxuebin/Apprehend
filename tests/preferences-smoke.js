@@ -4,6 +4,7 @@ const path = require('path');
 const assert = require('assert');
 const prefsMarkup = fs.readFileSync(path.join(__dirname, '..', 'content', 'preferences.xhtml'), 'utf8');
 const prefsCss = fs.readFileSync(path.join(__dirname, '..', 'content', 'preferences.css'), 'utf8');
+assert(prefsMarkup.includes('<html:h2>Apprehend 1.0 设置</html:h2>'), 'Preference pane heading must be Apprehend 1.0');
 assert(prefsMarkup.includes('One Dark Pro') && prefsMarkup.includes('Dracula Official') && prefsMarkup.includes('GitHub Theme'), 'All three themes must be selectable');
 assert(prefsMarkup.includes('value="github-theme"'), 'GitHub Theme option must have a stable preference value');
 assert(prefsCss.includes('#zlai-pref-root[data-theme="github-theme"]'), 'GitHub Theme settings palette must be defined');
