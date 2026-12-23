@@ -93,7 +93,7 @@ jobs:
 
           checksum_line = Path("/tmp/Z_LAD_0124_SHA256SUMS.txt").read_text(encoding="utf-8").strip()
           xpi_hash = checksum_line.split()[0]
-          if len(xpi_hash) != 64 or any(ch not in "0124456789abcdef" for ch in xpi_hash.lower()):
+          if len(xpi_hash) != 64 or any(ch not in "0123456789abcdef" for ch in xpi_hash.lower()):
               raise SystemExit("Invalid XPI SHA256 from tested build artifact")
 
           update_entry = {
