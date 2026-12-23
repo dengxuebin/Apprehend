@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.25');
+assert.strictEqual(manifest.version, '0.1.26');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -115,7 +115,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   );
   assert.strictEqual(actionRows.length, 1, 'All five actions must share one toolbar row');
   const actionRow = actionRows[0];
-  assert.strictEqual(appended[0].children[2], actionRow, 'The single action toolbar must be placed after the output panel');
+  assert.strictEqual(appended[0].children[1], actionRow, 'The five-action toolbar must be placed above the output panel');
   assert(actionRow.attributes.style.includes('flex-wrap:nowrap'), 'The action toolbar must stay horizontal rather than stacking into rows');
   assert(actionRow.children.every(button => button.attributes.style.includes('white-space:nowrap')), 'Action labels must remain on one line');
 
@@ -133,7 +133,9 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(resultText.value.includes('a unit of language'), 'Dictionary result text should be placed in the textarea value');
   assert.strictEqual(resultText.wrap, 'soft', 'Result textarea should wrap long lines');
   assert.strictEqual(resultText.rows, 5, 'Result textarea should use a shorter default height');
-  assert(resultText.attributes.style.includes('height:116px') && resultText.attributes.style.includes('max-height:150px'), 'Result textarea height must be bounded to keep the toolbar visible');
+  assert(resultText.attributes.style.includes('height:160px') && resultText.attributes.style.includes('min-height:110px'), 'Result textarea must have a useful initial size and a minimum vertical size');
+  assert(resultText.attributes.style.includes('min-width:260px') && resultText.attributes.style.includes('resize:both'), 'Result textarea must be resizable both horizontally and vertically');
+  assert(resultText.attributes.style.includes('max-width:none') && resultText.attributes.style.includes('max-height:none'), 'Result textarea must not have a maximum size that blocks user resizing');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
   assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
   assert(resultText.attributes.style.includes('-moz-user-select:text') && resultText.attributes.style.includes('user-select:text'), 'Result textarea should explicitly allow native text selection');
@@ -141,9 +143,13 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   let mouseDownPropagationStopped = false;
   resultText.listeners.mousedown({ stopPropagation() { mouseDownPropagationStopped = true; } });
   assert(mouseDownPropagationStopped, 'Textarea mouse selection gestures should not bubble into PDF Reader selection handlers');
-  assert.strictEqual(resultPanel.attributes.style.includes('overflow:auto'), true, 'Result panel should remain bounded and scrollable');
+  assert.strictEqual(resultPanel.attributes.style.includes('overflow:visible'), true, 'Result wrapper must not clip the user-resized textarea');
+  assert.strictEqual(resultPanel.attributes.style.includes('max-height:190px'), false, 'Result wrapper must not impose the old fixed maximum height');
   const copyRow = appended[0].children.find(child => child.children && child.children.includes(copyAllButtons[0]));
-  assert.strictEqual(copyRow, actionRow, 'Copy All must share the single horizontal action toolbar');
+  assert.notStrictEqual(copyRow, actionRow, 'Copy All must not share the five-action toolbar');
+  assert.strictEqual(appended[0].children[2], resultPanel, 'The result panel must sit between the two button rows');
+  assert.strictEqual(appended[0].children[3], copyRow, 'Copy All must be placed in a separate row below the output');
+  assert(copyRow.attributes.style.includes('justify-content:center'), 'Copy All should be centered in its own row');
   assert.strictEqual(copyAllButtons[0].style.display, 'inline-block', 'Copy All should appear after output is rendered');
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
