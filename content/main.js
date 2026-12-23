@@ -552,11 +552,41 @@ var LocalAIDictionary = (function () {
         "max-height:320px", "overflow:auto", "padding:8px",
         "border:1px solid " + theme.border, "border-radius:7px",
         "background:" + theme.surface, "color:" + theme.foreground,
+        "-moz-user-select:text", "user-select:text", "cursor:text",
       ].join(";"));
+      const copyActionRow = doc.createElement("div");
+      copyActionRow.setAttribute("style", "display:none;justify-content:flex-end;align-items:center;width:100%;margin-top:2px");
+      const copyAllButton = doc.createElement("button");
+      copyAllButton.type = "button";
+      copyAllButton.textContent = "复制全部";
+      copyAllButton.setAttribute("data-zlai-copy-all", "true");
+      copyAllButton.setAttribute("aria-label", "复制当前词典或 AI 输出的全部正文");
+      copyAllButton.setAttribute("style", [
+        "display:inline-block", "margin:0", "padding:6px 12px", "min-width:0",
+        "border:1px solid " + theme.accent, "border-radius:6px",
+        "background:" + theme.accent, "color:" + theme.accentForeground,
+        "font:inherit", "font-size:12px", "cursor:pointer", "text-align:center",
+      ].join(";"));
+      copyActionRow.appendChild(copyAllButton);
+
       root.appendChild(status);
       root.appendChild(resultPanel);
+      root.appendChild(copyActionRow);
 
       let busy = false;
+      let currentResultText = "";
+      copyAllButton.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!currentResultText) return;
+        try {
+          copyTextToClipboard(currentResultText);
+          status.textContent = "已复制全部内容（" + currentResultText.length + " 个字符）";
+        } catch (error) {
+          status.textContent = "复制失败：" + safeErrorMessage(error);
+          log("copy all result failed: " + safeErrorMessage(error));
+        }
+      });
       const buttons = Array.from(root.querySelectorAll("button[data-zlai-action]"));
       buttons.forEach((button) => { button.disabled = !selectedText; });
 
@@ -568,6 +598,8 @@ var LocalAIDictionary = (function () {
         buttons.forEach((button) => (button.disabled = true));
         resultPanel.style.display = "none";
         resultPanel.textContent = "";
+        copyActionRow.style.display = "none";
+        currentResultText = "";
         status.textContent = actionLabel(action) + "：正在查询…";
         try {
           log("action started: " + action + "; selectedTextLength=" + selectedText.length);
@@ -594,7 +626,10 @@ var LocalAIDictionary = (function () {
             resultPanel.appendChild(logo);
           }
           const resultText = doc.createElement("div");
-          resultText.textContent = result || "服务没有返回可显示的内容。";
+          resultText.className = "zlai-result-text";
+          resultText.setAttribute("style", "white-space:pre-wrap;overflow-wrap:anywhere;-moz-user-select:text;user-select:text;cursor:text");
+          currentResultText = String(result || "服务没有返回可显示的内容。");
+          resultText.textContent = currentResultText;
           resultPanel.appendChild(resultText);
           if (action === "mw") {
             const note = doc.createElement("div");
@@ -621,6 +656,7 @@ var LocalAIDictionary = (function () {
             resultPanel.appendChild(websiteButton);
           }
           resultPanel.style.display = "block";
+          copyActionRow.style.display = currentResultText ? "flex" : "none";
           status.textContent = actionLabel(action) + "：完成";
         } catch (error) {
           if (isDictionaryAction && lookupSequence !== latestDictionaryLookupSequence) {
@@ -628,8 +664,10 @@ var LocalAIDictionary = (function () {
             return;
           }
           log("action failed: " + action + "; " + safeErrorMessage(error));
-          resultPanel.textContent = "请求失败：" + safeErrorMessage(error);
+          currentResultText = "请求失败：" + safeErrorMessage(error);
+          resultPanel.textContent = currentResultText;
           resultPanel.style.display = "block";
+          copyActionRow.style.display = currentResultText ? "flex" : "none";
           status.textContent = actionLabel(action) + "：失败";
         } finally {
           busy = false;
@@ -694,6 +732,14 @@ var LocalAIDictionary = (function () {
 
   function safeErrorMessage(error) {
     return errorMessage(error).replace(/([?&](?:key|api_key|appKey|appSecret|secret|sign)=)[^&\s]+/gi, "$1[redacted]");
+  }
+
+  function copyTextToClipboard(text) {
+    const value = String(text ?? "");
+    if (!value) throw new Error("没有可复制的内容。");
+    const helper = Components.classes["@mozilla.org/widget/clipboardhelper;1"]
+      .getService(Components.interfaces.nsIClipboardHelper);
+    helper.copyString(value);
   }
 
   function safeRequestTarget(url) {

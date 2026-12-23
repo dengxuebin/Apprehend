@@ -1,26 +1,36 @@
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0122.xpi"
+XPI_NAME = "ZoteroPlugin_0123.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
+# Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
+REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
+
+
+def write_file(archive: ZipFile, path: Path, base: Path) -> None:
+    info = ZipInfo(path.relative_to(base).as_posix(), date_time=REPRODUCIBLE_ZIP_TIMESTAMP)
+    info.compress_type = ZIP_DEFLATED
+    info.create_system = 3
+    info.external_attr = (0o100644 & 0xFFFF) << 16
+    archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
 
 
 def add_path(archive: ZipFile, path: Path, base: Path) -> None:
     if path.is_file():
-        archive.write(path, path.relative_to(base).as_posix())
+        write_file(archive, path, base)
         return
     for child in sorted(path.rglob("*")):
         if child.is_file():
-            archive.write(child, child.relative_to(base).as_posix())
+            write_file(archive, child, base)
 
 
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.22":
-        raise SystemExit("manifest.json version must be 0.1.22")
+    if manifest.get("version") != "0.1.23":
+        raise SystemExit("manifest.json version must be 0.1.23")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -28,6 +38,13 @@ def validate_manifest() -> None:
         raise SystemExit(f"manifest.json missing required applications.zotero fields: {', '.join(missing)}")
     if not zotero["update_url"].startswith("https://"):
         raise SystemExit("applications.zotero.update_url must use HTTPS")
+    main_source = (ROOT / "content" / "main.js").read_text(encoding="utf-8")
+    if 'data-zlai-copy-all' not in main_source or '@mozilla.org/widget/clipboardhelper;1' not in main_source:
+        raise SystemExit("Reader result must include a working Copy All action backed by Zotero's clipboard helper")
+    if '-moz-user-select:text' not in main_source or 'user-select:text' not in main_source:
+        raise SystemExit("Reader dictionary and AI result text must remain selectable for native Ctrl+C")
+    if 'data-zlai-copy-selection' in main_source:
+        raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     preferences = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")
     if "translationUrl" in preferences or "summaryUrl" in preferences:
         raise SystemExit("Local translation/summary preferences must use executable and GGUF paths, not API URLs")
