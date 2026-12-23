@@ -30,7 +30,7 @@ def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("version") != "0.1.36":
-        raise SystemExit("manifest.json version must be 0.1.35")
+        raise SystemExit("manifest.json version must be 0.1.36")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
