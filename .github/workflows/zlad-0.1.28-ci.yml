@@ -3,7 +3,7 @@ name: Z_LAD 0.1.34 Remove API Note CI
 on:
   push:
     branches:
-      - feature/0.1.34-result-area-cleanup
+      - feature/0.1.34-remove-api-note
       - main
   pull_request:
     branches:
