@@ -12,7 +12,7 @@ const popupDocument = fs.readFileSync(require('path').join(__dirname, '..', 'con
 const popupStyles = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.css'), 'utf8');
 assert(popupDocument.includes('popup-window.js') && popupDocument.includes('zlai-popup-host'), 'Standalone window document must load its bootstrap script and expose the plugin host');
 assert(popupSource.includes('window.arguments') && popupSource.includes('args.onReady(window)'), 'Standalone window must pass its chrome window back to the plugin');
-assert(popupStyles.includes('min-width: 320px') && popupStyles.includes('min-height: 180px'), 'Standalone window must allow compact stacked dimensions');
+assert(popupStyles.includes('min-width: 320px') && popupStyles.includes('min-height: 80px'), 'Standalone window must allow toolbar-only collapsed dimensions');
 assert(mainSource.includes('https://www.youdao.com/w/'), 'Youdao must use the no-key web dictionary endpoint');
 assert(!mainSource.includes('https://openapi.youdao.com/v2/dict'), 'Youdao button must not require Zhiyun API keys');
 assert(mainSource.includes('当前任务是【总结】，不是翻译'), 'Summary prompt must explicitly request summarization');
