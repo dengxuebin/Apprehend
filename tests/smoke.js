@@ -176,10 +176,11 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
   assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
   assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=116'), 'Standalone window must initially open in compact toolbar-only height');
-  assert(openDialogArguments.features.includes('left=892') && openDialogArguments.features.includes('top=255'), 'Standalone window must be positioned to the right of the native selection popup');
-  assert.deepStrictEqual(popupWindow.positionCalls[0], [892, 255], 'The native window position should use the translated Reader iframe offset');
+  assert(openDialogArguments.features.includes('left=892') && openDialogArguments.features.includes('top=377'), 'Compact toolbar-only window must be positioned beside the native selection popup');
+  assert.deepStrictEqual(popupWindow.positionCalls[0], [892, 377], 'The compact toolbar-only window should use the translated Reader iframe offset');
   assert.strictEqual(popupWindow.outerWidth, 560, 'The standalone window should start at the compact width');
   assert.strictEqual(popupWindow.outerHeight, 116, 'The standalone window should start collapsed to the toolbar-only height');
+  assert.deepStrictEqual(popupWindow.positionCalls[1], [892, 255], 'The window should move vertically when expanded after the action click');
   assert(popupWindow.screenX >= 100 + 40 + 740 + 12, 'The independent window must start to the right of the native Zotero selection popup');
   assert(mainSource.includes('eventDocument.querySelector(".selection-popup")'), 'Placement must measure the native popup in the Reader event document');
   assert(mainSource.includes('readerBrowser.getBoundingClientRect()'), 'Placement must translate Reader iframe coordinates through Zotero browser bounds');
@@ -274,7 +275,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame }, doc,
   });
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
-  assert.deepStrictEqual(popupWindow.positionCalls[1], [712, 318], 'A reused Z_LAD window must move beside the native popup at its new location while retaining its user-resized height');
+  assert.deepStrictEqual(popupWindow.positionCalls[2], [712, 477], 'A reused Z_LAD window must return to its compact height beside the native popup at its new location');
   assert.strictEqual(popupWindow.outerWidth, 640, 'Repositioning must preserve the user-resized window width when it fits');
   assert.strictEqual(popupWindow.outerHeight, 116, 'A new selection should collapse the lower result area again until another action button is pressed');
   assert(popupHost.children[0].children[2].attributes.style.includes('display:none'), 'The lower result panel should be hidden again for a new selection');
