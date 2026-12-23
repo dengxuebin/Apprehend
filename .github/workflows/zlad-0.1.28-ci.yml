@@ -3,7 +3,7 @@ name: Z_LAD 0.1.32 Side-by-Side Selection Window CI
 on:
   push:
     branches:
-      - feature/0.1.32-reposition-on-every-selection
+      - feature/0.1.32-collapse-until-action
       - main
   pull_request:
     branches:
