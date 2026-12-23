@@ -57,7 +57,18 @@
   padding-bottom: 5px;
   border-bottom: 1px solid var(--zlai-border);
 }
-#zlai-pref-root p { color: var(--zlai-muted); line-height: 1.5; }
+#zlai-pref-root p {
+  color: var(--zlai-muted);
+  line-height: 1.5;
+  -moz-user-select: text;
+  user-select: text;
+}
+#zlai-pref-root label,
+#zlai-pref-root .zlai-hint,
+#zlai-pref-root [role="status"] {
+  -moz-user-select: text;
+  user-select: text;
+}
 #zlai-pref-root input,
 #zlai-pref-root select,
 #zlai-pref-root textarea {
