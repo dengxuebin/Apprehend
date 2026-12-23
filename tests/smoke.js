@@ -181,7 +181,6 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(popupWindow.outerWidth, 560, 'The standalone window should start at the compact width');
   assert.strictEqual(popupWindow.outerHeight, 116, 'The standalone window should start collapsed to the toolbar-only height');
   assert(popupStyles.includes('min-height: 80px'), 'The popup document must allow a compact toolbar-only outer height');
-  assert.deepStrictEqual(popupWindow.positionCalls[1], [892, 255], 'The window should move vertically when expanded after the action click');
   assert(popupWindow.screenX >= 100 + 40 + 740 + 12, 'The independent window must start to the right of the native Zotero selection popup');
   assert(mainSource.includes('eventDocument.querySelector(".selection-popup")'), 'Placement must measure the native popup in the Reader event document');
   assert(mainSource.includes('readerBrowser.getBoundingClientRect()'), 'Placement must translate Reader iframe coordinates through Zotero browser bounds');
@@ -214,6 +213,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   const freeButton = buttons.find(button => button.attributes['data-zlai-action'] === 'free');
   freeButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(popupWindow.outerHeight, 360, 'Clicking an action button should expand the lower result area');
+  assert.deepStrictEqual(popupWindow.positionCalls[1], [892, 255], 'The window should move vertically when expanded after the action click');
   const pendingPanel = popupRoot.children.find(child => child.className === 'zlai-result');
   assert(pendingPanel.children.some(child => String(child.textContent || '').includes('正在查询')), 'The expanded lower area should show a pending message while the action runs');
   await new Promise(resolve => setTimeout(resolve, 0));
