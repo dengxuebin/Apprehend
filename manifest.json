@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Zotero Local AI & Dictionary",
-  "version": "0.1.23",
-  "description": "Zotero 7-10 restartless plugin with selectable PDF Reader dictionary and AI output, native Ctrl+C text selection, and a Copy All result action.",
+  "version": "0.1.24",
+  "description": "Zotero 7-10 restartless plugin with selectable PDF Reader dictionary and AI output, native read-only textarea selection with Ctrl+C, and a Copy All result action.",
   "homepage_url": "https://github.com/dengxuebin/Z_LAD",
   "applications": {
     "zotero": {

@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0123.xpi"
+XPI_NAME = "ZoteroPlugin_0124.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.23":
-        raise SystemExit("manifest.json version must be 0.1.23")
+    if manifest.get("version") != "0.1.24":
+        raise SystemExit("manifest.json version must be 0.1.24")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -43,6 +43,10 @@ def validate_manifest() -> None:
         raise SystemExit("Reader result must include a working Copy All action backed by Zotero's clipboard helper")
     if '-moz-user-select:text' not in main_source or 'user-select:text' not in main_source:
         raise SystemExit("Reader dictionary and AI result text must remain selectable for native Ctrl+C")
+    if 'data-zlai-result-text' not in main_source or 'field.readOnly = true' not in main_source:
+        raise SystemExit("Reader result body must use a native read-only textarea for partial selection and Ctrl+C")
+    if 'event.stopPropagation()' not in main_source or '"mousedown"' not in main_source:
+        raise SystemExit("Reader result textarea must isolate mouse-selection gestures from PDF Reader popup handlers")
     if 'data-zlai-copy-selection' in main_source:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     preferences = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")

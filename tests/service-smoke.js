@@ -37,7 +37,8 @@ function allNodes(node, result = []) {
   return result;
 }
 function nodeText(node) {
-  return [node.textContent || '', ...(node.children || []).map(nodeText)].join('\n');
+  const ownText = node.tagName === 'textarea' ? (node.value || '') : (node.textContent || '');
+  return [ownText, ...(node.children || []).map(nodeText)].filter(Boolean).join('\n');
 }
 
 const calls = [];
