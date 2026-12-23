@@ -871,9 +871,9 @@ var LocalAIDictionary = (function () {
       resultPanel.setAttribute("style", [
         "display:none", "flex:1 1 auto", "flex-direction:column", "min-height:0",
         "white-space:pre-wrap", "overflow-wrap:anywhere",
-        "width:100%", "overflow:visible", "padding:6px",
-        "border:1px solid " + theme.border, "border-radius:7px",
-        "background:" + theme.surface, "color:" + theme.foreground,
+        "width:100%", "overflow:visible", "padding:0",
+        "border:0", "outline:none", "box-shadow:none", "border-radius:0",
+        "background:transparent", "color:" + theme.foreground,
         "-moz-user-select:text", "user-select:text", "cursor:text",
       ].join(";"));
       const resultFrame = doc.createElement("div");
@@ -1001,6 +1001,33 @@ var LocalAIDictionary = (function () {
           // Remove the pending indicator before attaching the actual result.
           resultPanel.replaceChildren();
           if (action === "mw") {
+            const resultHeader = doc.createElement("div");
+            resultHeader.className = "zlai-result-header";
+            resultHeader.setAttribute("style", "display:flex;flex:0 0 auto;justify-content:flex-end;align-items:center;width:100%;min-height:22px;margin:0 0 4px 0;");
+
+            const websiteButton = doc.createElement("button");
+            websiteButton.type = "button";
+            websiteButton.textContent = "官网释义";
+            websiteButton.setAttribute("data-zlai-mw-web-link", "true");
+            websiteButton.setAttribute("aria-label", "打开 Merriam-Webster 官网词条释义");
+            websiteButton.setAttribute("style", [
+              "display:inline-flex", "align-items:center", "justify-content:center",
+              "margin:0", "padding:2px 4px", "max-width:100%",
+              "border:0", "outline:none", "box-shadow:none",
+              "background:transparent", "color:" + theme.accent,
+              "cursor:pointer", "font:inherit", "font-size:11px",
+              "white-space:nowrap", "text-align:right",
+            ].join(";"));
+            websiteButton.addEventListener("click", (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              const entryURL = "https://www.merriam-webster.com/dictionary/" + encodeURIComponent(String(selectedText || "").trim());
+              try { Zotero.launchURL(entryURL); }
+              catch (openError) { log("could not open Merriam-Webster page: " + safeErrorMessage(openError)); }
+            });
+            resultHeader.appendChild(websiteButton);
+            resultPanel.appendChild(resultHeader);
+
             const logo = doc.createElement("img");
             logo.src = "https://dictionaryapi.com/images/info/branding-guidelines/MWLogo_LightBG_120x120_2x.png";
             // Merriam-Webster's API brand guidelines require the official logo.
@@ -1018,27 +1045,9 @@ var LocalAIDictionary = (function () {
           const resultText = mountResultText(currentResultText);
           if (action === "mw") {
             const note = doc.createElement("div");
-            note.textContent = "注：Collegiate Dictionary API 不提供官网的 “Recent Examples on the Web” 栏目；下方按钮可打开韦氏完整网页查看。";
-            note.setAttribute("style", "font-size:11px;line-height:1.45;color:" + theme.muted + ";text-align:center;margin:8px 0 4px 0");
+            note.textContent = "注：API 不包含官网的 “Recent Examples on the Web” 栏目；官网页面可查看完整词条及更多例句。";
+            note.setAttribute("style", "font-size:11px;line-height:1.45;color:" + theme.muted + ";text-align:left;margin:6px 0 4px 0");
             resultPanel.appendChild(note);
-            const websiteButton = doc.createElement("button");
-            websiteButton.type = "button";
-            websiteButton.textContent = "查看官网 Recent Examples on the Web";
-            websiteButton.setAttribute("data-zlai-mw-web-link", "true");
-            websiteButton.setAttribute("style", [
-              "display:block", "margin:4px auto 0 auto", "padding:7px 12px", "max-width:100%",
-              "border-radius:6px", "border:1px solid " + theme.border,
-              "background:" + theme.accent, "color:" + theme.accentForeground,
-              "cursor:pointer", "font:inherit", "text-align:center",
-            ].join(";"));
-            websiteButton.addEventListener("click", (ev) => {
-              ev.preventDefault();
-              ev.stopPropagation();
-              const entryURL = "https://www.merriam-webster.com/dictionary/" + encodeURIComponent(String(selectedText || "").trim());
-              try { Zotero.launchURL(entryURL); }
-              catch (openError) { log("could not open Merriam-Webster page: " + safeErrorMessage(openError)); }
-            });
-            resultPanel.appendChild(websiteButton);
           }
           resultPanel.style.display = "flex";
           copyRow.style.display = currentResultText ? "flex" : "none";
@@ -1084,8 +1093,7 @@ var LocalAIDictionary = (function () {
           "position:absolute", "z-index:3", "top:8px", "right:0", "bottom:18px",
           "width:16px", "display:flex", "align-items:center", "justify-content:center",
           "cursor:ew-resize", "user-select:none", "touch-action:none",
-          "background:linear-gradient(90deg, transparent 0%, " + theme.accent + " 50%, transparent 100%)",
-          "opacity:.7", "border-radius:4px",
+          "background:transparent", "opacity:0", "border-radius:4px",
         ].join(";"),
       },
       {
@@ -1094,8 +1102,7 @@ var LocalAIDictionary = (function () {
           "position:absolute", "z-index:3", "left:8px", "right:18px", "bottom:0",
           "height:16px", "display:flex", "align-items:center", "justify-content:center",
           "cursor:ns-resize", "user-select:none", "touch-action:none",
-          "background:linear-gradient(180deg, transparent 0%, " + theme.accent + " 50%, transparent 100%)",
-          "opacity:.7", "border-radius:4px",
+          "background:transparent", "opacity:0", "border-radius:4px",
         ].join(";"),
       },
       {
@@ -1104,7 +1111,7 @@ var LocalAIDictionary = (function () {
           "position:absolute", "z-index:4", "right:0", "bottom:0",
           "width:20px", "height:20px", "cursor:nwse-resize",
           "user-select:none", "touch-action:none",
-          "background:linear-gradient(135deg, transparent 32%, " + theme.accent + " 33% 42%, transparent 43% 57%, " + theme.accent + " 58% 67%, transparent 68%)",
+          "background:none", "opacity:0",
         ].join(";"),
       },
     ];
@@ -1183,9 +1190,9 @@ var LocalAIDictionary = (function () {
     field.setAttribute("style", [
       "display:block", "width:100%", "height:100%", "min-width:0", "min-height:110px",
       "max-width:none", "max-height:none", "box-sizing:border-box",
-      "padding:8px 22px 22px 8px", "border:1px solid " + theme.border,
-      "border-radius:5px", "background:" + theme.surface, "color:" + theme.foreground,
-      "font:inherit", "line-height:1.45", "resize:both", "overflow:auto",
+      "padding:8px", "border:0", "outline:none", "box-shadow:none",
+      "border-radius:0", "background:" + theme.surface, "color:" + theme.foreground,
+      "font:inherit", "line-height:1.45", "resize:none", "overflow:auto",
       "-moz-user-select:text", "user-select:text", "cursor:text",
     ].join(";"));
 
