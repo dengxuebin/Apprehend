@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0133.xpi"
+XPI_NAME = "ZoteroPlugin_0134.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.33":
-        raise SystemExit("manifest.json version must be 0.1.33")
+    if manifest.get("version") != "0.1.34":
+        raise SystemExit("manifest.json version must be 0.1.34")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -85,7 +85,7 @@ def validate_manifest() -> None:
     for required in ("translationExePath", "translationGGUFPath", "summaryExePath", "summaryGGUFPath"):
         if required not in main_source:
             raise SystemExit(f"Missing local model path preference: {required}")
-    for required in ("freeDictionaryLookup", "wiktionaryDefinitionFallback", "formatWiktionaryDefinitionPayload", "normalizeDictionaryHeadword", "formatFreeDictionaryEntry", "latestDictionaryLookupSequence", "formatMWDefinitionTree", "sim_list", "syn_list", "cleanMWMarkup", "supplementalExamples", "entry.quotes", "Recent Examples on the Web"):
+    for required in ("freeDictionaryLookup", "wiktionaryDefinitionFallback", "formatWiktionaryDefinitionPayload", "normalizeDictionaryHeadword", "formatFreeDictionaryEntry", "latestDictionaryLookupSequence", "formatMWDefinitionTree", "sim_list", "syn_list", "cleanMWMarkup", "supplementalExamples", "entry.quotes"):
         if required not in main_source:
             raise SystemExit(f"Missing 0.1.15 dictionary feature: {required}")
     if "https://api.dictionaryapi.dev/api/v2/entries/en/" not in main_source:
@@ -125,6 +125,8 @@ def validate_manifest() -> None:
             raise SystemExit(f"Result area polish is missing: {required}")
     if "查看官网 Recent Examples on the Web" in main_source:
         raise SystemExit("The old Merriam-Webster website button label must be removed")
+    if "注：API 不包含官网的" in main_source or "官网页面可查看完整词条及更多例句" in main_source:
+        raise SystemExit("The removed Merriam-Webster API explanatory note must not return")
     if "entry.quotes" not in main_source or "entry.suppl.examples" not in main_source:
         raise SystemExit("Merriam-Webster parser must read the documented quotations and supplemental examples fields")
     if "youdaoAppKey" in (ROOT / "prefs.js").read_text(encoding="utf-8"):

@@ -1,6 +1,6 @@
 # Z_LAD — Zotero Local AI & Dictionary
 
-**Current release: 0.1.33** · Zotero 7–10 · Restartless plugin
+**Current release: 0.1.34** · Zotero 7–10 · Restartless plugin
 
 Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection workflow.
 
@@ -11,6 +11,12 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 - **Themes:** One Dark Pro, Dracula Official, and **GitHub Theme** (GitHub Dark-inspired). The selected theme is applied to the preferences pane and independent selection window.
 - **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window. The compact window initially shows only the five action buttons and status line; the lower result area stays hidden until an action button is pressed. It then expands to show the result, and collapses again on the next text selection. The output area has a borderless appearance, and the Merriam-Webster **官网释义** link sits at its upper-right corner.
 - **Existing settings preserved:** upgrades retain the add-on ID, preference keys, API keys, local model paths, ports, and model parameters.
+
+## 0.1.34 — Remove the Merriam-Webster API Note
+
+- Removes the explanatory note below Merriam-Webster results about the API's “Recent Examples on the Web” coverage.
+- Keeps the **官网释义** link in the result area's upper-right corner; it still opens the current selected headword on Merriam-Webster.
+- Preserves the dictionary and thesaurus content, supplemental API examples and quotations, result layout, copy/selection behavior, themes, providers, local models, and saved preferences.
 
 ## 0.1.33 — Clean Result Area and Merriam-Webster Website Link
 
@@ -108,7 +114,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## Install
 
-1. Download `ZoteroPlugin_0133.xpi` from the `releases/` folder or the GitHub Releases page.
+1. Download `ZoteroPlugin_0134.xpi` from the `releases/` folder or the GitHub Releases page.
 2. In Zotero, open **Tools → Plugins**.
 3. Open the gear menu and choose **Install Add-on From File…**.
 4. Select the XPI and restart Zotero.
@@ -129,7 +135,7 @@ npm run test:smoke
 python build.py
 ```
 
-The build script creates `dist/ZoteroPlugin_0133.xpi` and runs package-level validation.
+The build script creates `dist/ZoteroPlugin_0134.xpi` and runs package-level validation.
 
 ## Project layout
 
@@ -138,11 +144,11 @@ The build script creates `dist/ZoteroPlugin_0133.xpi` and runs package-level val
 - `defaults/`: default Zotero preferences.
 - `tests/`: automated smoke tests.
 - `releases/`: installable XPI and versioned release/source archives.
-- `RELEASE_NOTES_0.1.33.md`: this release's changes and validation scope.
+- `RELEASE_NOTES_0.1.34.md`: this release's changes and validation scope.
 
 ## Validation scope
 
-GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.33. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior, toolbar-only collapsed state before action, expansion after button click, repositioning after consecutive selections, native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
+GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.34. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior, toolbar-only collapsed state before action, expansion after button click, repositioning after consecutive selections, native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
 
 ## License
 

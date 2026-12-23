@@ -243,7 +243,7 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
   assert(!mw.includes('{it}') && !mw.includes('{/it}') && !mw.includes('vis his'), 'MW output must not leak formatting tags or structural vis tokens');
   assert(mw.includes('补充例句（API suppl.examples）') && mw.includes('the word appeared in the report'), 'MW parser should include supplemental examples from the documented API field');
   assert(mw.includes('出版物引文与出处（API quotes）') && mw.includes('Jane Writer') && mw.includes('Language Quarterly') && mw.includes('2021'), 'MW parser should include cited quotations and attribution fields');
-  assert(mw.includes('API 不包含官网的 “Recent Examples on the Web” 栏目'), 'Popup should disclose that Recent Examples on the Web is not part of the documented API response');
+  assert(!mw.includes('API 不包含官网的') && !mw.includes('官网页面可查看完整词条及更多例句'), 'MW result must not show the removed API explanatory note');
   const webLink = allNodes(popupHost.children[0]).find(n => n.attributes && n.attributes['data-zlai-mw-web-link'] === 'true');
   assert(webLink && webLink.listeners.click && webLink.textContent === '官网释义', 'MW popup should provide a 官网释义 link to the full official entry');
   webLink.listeners.click({preventDefault(){},stopPropagation(){}});
@@ -281,5 +281,5 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
 
   await context.LocalAIDictionary.shutdown();
   assert.strictEqual(popupWindow.closed, true, 'Service test shutdown should close the standalone window');
-  console.log('Service smoke test passed: Youdao no-key, zotero-pdf-translate-compatible Wiktionary API, official Wiktionary definition fallback for missing API entries, hidden source/license metadata, headword mismatch guard, stale async lookup suppression, Merriam-Webster supplemental examples, attributed quotations, Recent Examples website link, and local models.');
+  console.log('Service smoke test passed: Youdao no-key, zotero-pdf-translate-compatible Wiktionary API, official Wiktionary definition fallback for missing API entries, hidden source/license metadata, headword mismatch guard, stale async lookup suppression, Merriam-Webster supplemental examples, attributed quotations, Merriam-Webster official-entry link without an API note, and local models.');
 })().catch(error=>{console.error(error);process.exit(1);});
