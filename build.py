@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0132.xpi"
+XPI_NAME = "ZoteroPlugin_0133.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.32":
-        raise SystemExit("manifest.json version must be 0.1.32")
+    if manifest.get("version") != "0.1.33":
+        raise SystemExit("manifest.json version must be 0.1.33")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -119,8 +119,12 @@ def validate_manifest() -> None:
         raise SystemExit("All preference pane buttons must be centered")
     if "flex-wrap:nowrap" not in main_source or "text-align:center" not in main_source:
         raise SystemExit("Reader popup actions must share one horizontal row with centered labels")
-    if "查看官网 Recent Examples on the Web" not in main_source:
-        raise SystemExit("Merriam-Webster result must provide a manual link to the full entry for website-only recent examples")
+    for required in ('websiteButton.textContent = "官网释义"', 'resultHeader.className = "zlai-result-header"',
+                     'justify-content:flex-end', '"border:0"', '"background:none", "opacity:0"', '"resize:none"'):
+        if required not in main_source:
+            raise SystemExit(f"Result area polish is missing: {required}")
+    if "查看官网 Recent Examples on the Web" in main_source:
+        raise SystemExit("The old Merriam-Webster website button label must be removed")
     if "entry.quotes" not in main_source or "entry.suppl.examples" not in main_source:
         raise SystemExit("Merriam-Webster parser must read the documented quotations and supplemental examples fields")
     if "youdaoAppKey" in (ROOT / "prefs.js").read_text(encoding="utf-8"):
