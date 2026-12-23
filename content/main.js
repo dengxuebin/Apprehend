@@ -887,7 +887,16 @@ var LocalAIDictionary = (function () {
       const resizeHandles = createResultResizeHandles(doc, popupWindow, resultFrame, theme);
 
       function mountResultText(value) {
-        const field = makeSelectableResultField(doc, theme, value);
+        const field = makeSelectableResultField(doc, theme, value, (result) => {
+          if (result.copied) {
+            status.textContent = "已复制选中内容（" + result.text.length + " 个字符）";
+          } else if (result.reason === "empty") {
+            status.textContent = "请先选中要复制的文字，再按鼠标右键。";
+          } else if (result.error) {
+            status.textContent = "复制失败：" + safeErrorMessage(result.error);
+            log("right-click copy failed: " + safeErrorMessage(result.error));
+          }
+        });
         resultFrame.replaceChildren(field, ...resizeHandles);
         resultPanel.appendChild(resultFrame);
         return field;
@@ -1168,11 +1177,11 @@ var LocalAIDictionary = (function () {
     });
   }
 
-  function makeSelectableResultField(doc, theme, value) {
+  function makeSelectableResultField(doc, theme, value, onRightClickCopy) {
     const field = doc.createElement("textarea");
     field.className = "zlai-result-text";
     field.setAttribute("data-zlai-result-text", "true");
-    field.setAttribute("aria-label", "词典或 AI 输出正文；可拖选部分文字并按 Ctrl+C 复制");
+    field.setAttribute("aria-label", "词典或 AI 输出正文；可拖选部分文字，按 Ctrl+C 或鼠标右键立即复制");
     field.setAttribute("readonly", "readonly");
     field.setAttribute("aria-readonly", "true");
     field.readOnly = true;
@@ -1192,10 +1201,34 @@ var LocalAIDictionary = (function () {
 
     // Keep PDF Reader popup handlers from treating text-selection gestures
     // inside the result field as a new PDF text selection or dismiss action.
-    // Do not prevent the default behavior: native textarea selection and Ctrl+C
-    // must remain available to Zotero/Firefox.
+    // Do not prevent the default behavior for normal selection or Ctrl+C.
     ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick"].forEach((type) => {
       field.addEventListener(type, (event) => event.stopPropagation());
+    });
+
+    // In this result field, right-click copies the selected substring directly.
+    // Suppress the native context menu so no menu is shown; when no text is
+    // selected, leave the clipboard untouched and explain what to do instead.
+    field.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const start = Math.max(0, Number(field.selectionStart) || 0);
+      const end = Math.max(start, Number(field.selectionEnd) || 0);
+      if (end <= start) {
+        if (typeof onRightClickCopy === "function") onRightClickCopy({ copied: false, reason: "empty" });
+        return;
+      }
+      const selectedText = String(field.value || "").slice(start, end);
+      if (!selectedText) {
+        if (typeof onRightClickCopy === "function") onRightClickCopy({ copied: false, reason: "empty" });
+        return;
+      }
+      try {
+        copyTextToClipboard(selectedText);
+        if (typeof onRightClickCopy === "function") onRightClickCopy({ copied: true, text: selectedText });
+      } catch (error) {
+        if (typeof onRightClickCopy === "function") onRightClickCopy({ copied: false, error });
+      }
     });
     return field;
   }
