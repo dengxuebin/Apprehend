@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.26');
+assert.strictEqual(manifest.version, '0.1.27');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -42,6 +42,8 @@ class FakeElement {
   getAttribute(k) { return this.attributes[k] || null; }
   appendChild(child) { this.children.push(child); return child; }
   addEventListener(type, cb) { this.listeners[type] = cb; }
+  removeEventListener(type, cb) { if (!cb || this.listeners[type] === cb) delete this.listeners[type]; }
+  getBoundingClientRect() { return { width: this.offsetWidth || 520, height: this.offsetHeight || 180 }; }
   querySelectorAll(selector) {
     const found = [];
     const visit = (node) => {
@@ -49,6 +51,7 @@ class FakeElement {
         if (selector === 'button[data-zlai-action]' && child.tagName === 'button' && child.attributes['data-zlai-action']) found.push(child);
         if (selector === 'button[data-zlai-copy-all]' && child.tagName === 'button' && child.attributes['data-zlai-copy-all']) found.push(child);
         if (selector === 'textarea[data-zlai-result-text]' && child.tagName === 'textarea' && child.attributes['data-zlai-result-text']) found.push(child);
+        if (selector === '[data-zlai-resize]' && child.attributes['data-zlai-resize']) found.push(child);
         visit(child);
       }
     };
@@ -103,7 +106,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(typeof readerHandlers.get('renderTextSelectionPopup'), 'function');
   assert.strictEqual(typeof readerHandlers.get('renderToolbar'), 'function');
   const appended = [];
-  const doc = { createElement: (tag) => new FakeElement(tag) };
+  const dragWindow = new FakeElement('window');
+  const doc = { createElement: (tag) => new FakeElement(tag), defaultView: dragWindow };
   readerHandlers.get('renderTextSelectionPopup')({ params: { annotation: { text: 'word' } }, reader: {}, doc, append: (node) => appended.push(node) });
   assert.strictEqual(appended.length, 1);
   const buttons = appended[0].querySelectorAll('button[data-zlai-action]');
@@ -127,15 +131,20 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   freeButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
   await new Promise(resolve => setTimeout(resolve, 0));
   const resultPanel = appended[0].children.find(child => child.className === 'zlai-result');
-  const resultText = resultPanel.children.find(child => child.className === 'zlai-result-text');
+  const resultFrame = resultPanel.children.find(child => child.className === 'zlai-result-frame');
+  const resultText = resultPanel.querySelectorAll('textarea[data-zlai-result-text]')[0];
   assert(resultText && resultText.tagName === 'textarea', 'Dictionary result body must use a native textarea control');
   assert(resultText.readOnly && resultText.attributes.readonly === 'readonly', 'Result textarea must be read-only but focusable/selectable');
   assert(resultText.value.includes('a unit of language'), 'Dictionary result text should be placed in the textarea value');
   assert.strictEqual(resultText.wrap, 'soft', 'Result textarea should wrap long lines');
   assert.strictEqual(resultText.rows, 5, 'Result textarea should use a shorter default height');
-  assert(resultText.attributes.style.includes('height:160px') && resultText.attributes.style.includes('min-height:110px'), 'Result textarea must have a useful initial size and a minimum vertical size');
-  assert(resultText.attributes.style.includes('min-width:260px') && resultText.attributes.style.includes('resize:both'), 'Result textarea must be resizable both horizontally and vertically');
-  assert(resultText.attributes.style.includes('max-width:none') && resultText.attributes.style.includes('max-height:none'), 'Result textarea must not have a maximum size that blocks user resizing');
+  assert(resultFrame && resultFrame.attributes['data-zlai-result-frame'], 'Result text must sit inside a dedicated resizable frame');
+  assert(resultFrame.attributes.style.includes('height:180px'), 'Result frame must have a visible initial height');
+  assert(resultText.attributes.style.includes('width:100%') && resultText.attributes.style.includes('height:100%'), 'Result textarea must fill the resize frame');
+  assert(resultText.attributes.style.includes('resize:none'), 'The custom edge handles, rather than the native tiny grip, control resizing');
+  assert(mainSource.includes('root.style.width = nextWidth + "px"'), 'Horizontal mouse dragging must update the popup width');
+  assert(mainSource.includes('frame.style.height = nextHeight + "px"'), 'Vertical mouse dragging must update the result frame height');
+  assert(mainSource.includes('mousemove') && mainSource.includes('mouseup'), 'Manual mouse dragging must track movement until mouse release');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
   assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
   assert(resultText.attributes.style.includes('-moz-user-select:text') && resultText.attributes.style.includes('user-select:text'), 'Result textarea should explicitly allow native text selection');
@@ -143,8 +152,23 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   let mouseDownPropagationStopped = false;
   resultText.listeners.mousedown({ stopPropagation() { mouseDownPropagationStopped = true; } });
   assert(mouseDownPropagationStopped, 'Textarea mouse selection gestures should not bubble into PDF Reader selection handlers');
-  assert.strictEqual(resultPanel.attributes.style.includes('overflow:visible'), true, 'Result wrapper must not clip the user-resized textarea');
+  assert.strictEqual(resultPanel.attributes.style.includes('overflow:visible'), true, 'Result wrapper must not clip the user-resized frame');
   assert.strictEqual(resultPanel.attributes.style.includes('max-height:190px'), false, 'Result wrapper must not impose the old fixed maximum height');
+  assert.strictEqual(resultPanel.querySelectorAll('[data-zlai-resize]').length, 3, 'Right edge, bottom edge, and lower-right corner must have visible mouse resize handles');
+  const rightHandle = resultPanel.querySelectorAll('[data-zlai-resize]').find(handle => handle.attributes['data-zlai-resize'] === 'right');
+  const bottomHandle = resultPanel.querySelectorAll('[data-zlai-resize]').find(handle => handle.attributes['data-zlai-resize'] === 'bottom');
+  let resizeDownPrevented = false;
+  rightHandle.listeners.mousedown({ button: 0, clientX: 100, clientY: 50, preventDefault() { resizeDownPrevented = true; }, stopPropagation() {} });
+  assert(resizeDownPrevented, 'Resize drag should prevent text selection while starting the drag');
+  dragWindow.listeners.mousemove({ clientX: 180, clientY: 50, preventDefault() {} });
+  assert.strictEqual(appended[0].style.width, '600px', 'Dragging the right edge 80px must expand the whole popup width by 80px');
+  dragWindow.listeners.mouseup({});
+  assert.strictEqual(dragWindow.listeners.mousemove, undefined, 'Horizontal drag listeners must be removed after mouse release');
+  bottomHandle.listeners.mousedown({ button: 0, clientX: 20, clientY: 100, preventDefault() {}, stopPropagation() {} });
+  dragWindow.listeners.mousemove({ clientX: 20, clientY: 175, preventDefault() {} });
+  assert.strictEqual(resultFrame.style.height, '255px', 'Dragging the bottom edge 75px must expand the output frame by 75px');
+  dragWindow.listeners.mouseup({});
+  assert.strictEqual(dragWindow.listeners.mousemove, undefined, 'Vertical drag listeners must be removed after mouse release');
   const copyRow = appended[0].children.find(child => child.children && child.children.includes(copyAllButtons[0]));
   assert.notStrictEqual(copyRow, actionRow, 'Copy All must not share the five-action toolbar');
   assert.strictEqual(appended[0].children[2], resultPanel, 'The result panel must sit between the two button rows');

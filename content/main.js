@@ -515,7 +515,7 @@ var LocalAIDictionary = (function () {
       root.setAttribute("data-zlai-theme", theme.id);
       root.setAttribute("style", [
         "display:flex", "flex-direction:column", "gap:6px", "padding:8px",
-        "min-width:380px", "max-width:520px", "font:13px sans-serif",
+        "min-width:380px", "width:520px", "max-width:none", "font:13px sans-serif",
         "box-sizing:border-box", "border:1px solid " + theme.border,
         "border-radius:9px", "background:" + theme.background,
         "color:" + theme.foreground,
@@ -540,6 +540,23 @@ var LocalAIDictionary = (function () {
         "background:" + theme.surface, "color:" + theme.foreground,
         "-moz-user-select:text", "user-select:text", "cursor:text",
       ].join(";"));
+      const resultFrame = doc.createElement("div");
+      resultFrame.className = "zlai-result-frame";
+      resultFrame.setAttribute("data-zlai-result-frame", "true");
+      resultFrame.setAttribute("style", [
+        "position:relative", "display:block", "width:100%", "height:180px",
+        "min-width:260px", "min-height:120px", "box-sizing:border-box",
+        "overflow:hidden", "border-radius:5px",
+      ].join(";"));
+      const resizeHandles = createResultResizeHandles(doc, root, resultFrame, theme);
+
+      function mountResultText(value) {
+        const field = makeSelectableResultField(doc, theme, value);
+        resultFrame.replaceChildren(field, ...resizeHandles);
+        resultPanel.appendChild(resultFrame);
+        return field;
+      }
+
       root.appendChild(status);
 
       // Keep the five lookup/AI actions in a single row above the result.
@@ -629,8 +646,7 @@ var LocalAIDictionary = (function () {
             resultPanel.appendChild(logo);
           }
           currentResultText = String(result || "服务没有返回可显示的内容。");
-          const resultText = makeSelectableResultField(doc, theme, currentResultText);
-          resultPanel.appendChild(resultText);
+          const resultText = mountResultText(currentResultText);
           if (action === "mw") {
             const note = doc.createElement("div");
             note.textContent = "注：Collegiate Dictionary API 不提供官网的 “Recent Examples on the Web” 栏目；下方按钮可打开韦氏完整网页查看。";
@@ -665,7 +681,8 @@ var LocalAIDictionary = (function () {
           }
           log("action failed: " + action + "; " + safeErrorMessage(error));
           currentResultText = "请求失败：" + safeErrorMessage(error);
-          resultPanel.replaceChildren(makeSelectableResultField(doc, theme, currentResultText));
+          resultPanel.replaceChildren();
+          mountResultText(currentResultText);
           resultPanel.style.display = "block";
           copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：失败";
@@ -688,6 +705,103 @@ var LocalAIDictionary = (function () {
     }
   }
 
+  function createResultResizeHandles(doc, root, frame, theme) {
+    const definitions = [
+      {
+        axis: "x", edge: "right", label: "向右拖动以扩大或缩小显示框宽度",
+        style: [
+          "position:absolute", "z-index:3", "top:8px", "right:0", "bottom:18px",
+          "width:14px", "display:flex", "align-items:center", "justify-content:center",
+          "cursor:ew-resize", "user-select:none", "touch-action:none",
+          "background:linear-gradient(90deg, transparent 0%, " + theme.accent + " 50%, transparent 100%)",
+          "opacity:.55", "border-radius:4px",
+        ].join(";"),
+      },
+      {
+        axis: "y", edge: "bottom", label: "向下拖动以扩大或缩小显示框高度",
+        style: [
+          "position:absolute", "z-index:3", "left:8px", "right:18px", "bottom:0",
+          "height:14px", "display:flex", "align-items:center", "justify-content:center",
+          "cursor:ns-resize", "user-select:none", "touch-action:none",
+          "background:linear-gradient(180deg, transparent 0%, " + theme.accent + " 50%, transparent 100%)",
+          "opacity:.55", "border-radius:4px",
+        ].join(";"),
+      },
+      {
+        axis: "both", edge: "corner", label: "拖动右下角同时调整宽度和高度",
+        style: [
+          "position:absolute", "z-index:4", "right:0", "bottom:0",
+          "width:18px", "height:18px", "cursor:nwse-resize",
+          "user-select:none", "touch-action:none",
+          "background:linear-gradient(135deg, transparent 35%, " + theme.accent + " 36% 43%, transparent 44% 58%, " + theme.accent + " 59% 66%, transparent 67%)",
+        ].join(";"),
+      },
+    ];
+    const dragTarget = doc && doc.defaultView &&
+      typeof doc.defaultView.addEventListener === "function" ? doc.defaultView : doc;
+    return definitions.map((definition) => {
+      const handle = doc.createElement("div");
+      handle.setAttribute("data-zlai-resize", definition.edge);
+      handle.setAttribute("role", "separator");
+      handle.setAttribute("aria-label", definition.label);
+      handle.setAttribute("title", definition.label);
+      handle.setAttribute("style", definition.style);
+      handle.addEventListener("mousedown", (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const startX = Number(event.clientX) || 0;
+        const startY = Number(event.clientY) || 0;
+        const startWidth = readElementSize(root, "width", 520);
+        const startHeight = readElementSize(frame, "height", 180);
+        let active = true;
+        const finish = () => {
+          if (!active) return;
+          active = false;
+          if (dragTarget && typeof dragTarget.removeEventListener === "function") {
+            dragTarget.removeEventListener("mousemove", move, true);
+            dragTarget.removeEventListener("mouseup", finish, true);
+            dragTarget.removeEventListener("blur", finish, true);
+          }
+        };
+        const move = (moveEvent) => {
+          if (!active) return;
+          const x = Number(moveEvent.clientX);
+          const y = Number(moveEvent.clientY);
+          if (definition.axis === "x" || definition.axis === "both") {
+            const nextWidth = Math.max(380, Math.round(startWidth + (Number.isFinite(x) ? x - startX : 0)));
+            root.style.width = nextWidth + "px";
+            root.style.maxWidth = "none";
+          }
+          if (definition.axis === "y" || definition.axis === "both") {
+            const nextHeight = Math.max(120, Math.round(startHeight + (Number.isFinite(y) ? y - startY : 0)));
+            frame.style.height = nextHeight + "px";
+          }
+          if (typeof moveEvent.preventDefault === "function") moveEvent.preventDefault();
+        };
+        if (dragTarget && typeof dragTarget.addEventListener === "function") {
+          dragTarget.addEventListener("mousemove", move, true);
+          dragTarget.addEventListener("mouseup", finish, true);
+          dragTarget.addEventListener("blur", finish, true);
+        }
+      });
+      return handle;
+    });
+  }
+
+  function readElementSize(element, dimension, fallback) {
+    try {
+      if (element && typeof element.getBoundingClientRect === "function") {
+        const rect = element.getBoundingClientRect();
+        const value = Number(rect && rect[dimension]);
+        if (Number.isFinite(value) && value > 0) return value;
+      }
+    } catch (_) {}
+    const offset = Number(element && (dimension === "width" ? element.offsetWidth : element.offsetHeight));
+    if (Number.isFinite(offset) && offset > 0) return offset;
+    return fallback;
+  }
+
   function makeSelectableResultField(doc, theme, value) {
     const field = doc.createElement("textarea");
     field.className = "zlai-result-text";
@@ -702,11 +816,11 @@ var LocalAIDictionary = (function () {
     field.tabIndex = 0;
     field.value = String(value ?? "");
     field.setAttribute("style", [
-      "display:block", "width:100%", "height:160px", "min-width:260px", "min-height:110px",
+      "display:block", "width:100%", "height:100%", "min-width:0", "min-height:0",
       "max-width:none", "max-height:none", "box-sizing:border-box",
-      "padding:8px", "border:1px solid " + theme.border,
+      "padding:8px 22px 22px 8px", "border:1px solid " + theme.border,
       "border-radius:5px", "background:" + theme.surface, "color:" + theme.foreground,
-      "font:inherit", "line-height:1.45", "resize:both", "overflow:auto",
+      "font:inherit", "line-height:1.45", "resize:none", "overflow:auto",
       "-moz-user-select:text", "user-select:text", "cursor:text",
     ].join(";"));
 
