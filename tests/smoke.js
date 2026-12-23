@@ -267,7 +267,9 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
     reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame }, doc,
   });
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
-  assert.deepStrictEqual(popupWindow.positionCalls[1], [712, 355], 'A reused Z_LAD window must move beside the native popup at its new location');
+  assert.deepStrictEqual(popupWindow.positionCalls[1], [712, 318], 'A reused Z_LAD window must move beside the native popup at its new location while retaining its user-resized height');
+  assert.strictEqual(popupWindow.outerWidth, 640, 'Repositioning must preserve the user-resized window width when it fits');
+  assert.strictEqual(popupWindow.outerHeight, 435, 'Repositioning must preserve the user-resized window height when it fits');
   assert.strictEqual(
     popupHost.children[0].children[0].textContent,
     "已读取选区：" + "Second selected text.".length + " 个字符",
