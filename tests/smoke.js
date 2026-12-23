@@ -98,7 +98,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(typeof readerHandlers.get('renderToolbar'), 'function');
   const appended = [];
   const doc = { createElement: (tag) => new FakeElement(tag) };
-  readerHandlers.get('renderTextSelectionPopup')({ params: { annotation: { text: 'This is selected text.' } }, reader: {}, doc, append: (node) => appended.push(node) });
+  readerHandlers.get('renderTextSelectionPopup')({ params: { annotation: { text: 'word' } }, reader: {}, doc, append: (node) => appended.push(node) });
   assert.strictEqual(appended.length, 1);
   const buttons = appended[0].querySelectorAll('button[data-zlai-action]');
   assert.deepStrictEqual(buttons.map((b) => b.textContent), ['有道', 'Free Dict', '韦氏', '段落翻译', '段落总结']);
