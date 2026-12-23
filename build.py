@@ -35,6 +35,7 @@ def validate_manifest() -> None:
         raise SystemExit("manifest.json name must be Apprehend")
     popup_page = (ROOT / "content" / "popup.xhtml").read_text(encoding="utf-8")
     preferences_page = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")
+    main_source = (ROOT / "content" / "main.js").read_text(encoding="utf-8")
     if "<title>Apprehend 1.0</title>" not in popup_page:
         raise SystemExit("Standalone window title must be Apprehend 1.0")
     if "<html:h2>Apprehend 1.0 设置</html:h2>" not in preferences_page:
@@ -50,7 +51,6 @@ def validate_manifest() -> None:
         raise SystemExit(f"manifest.json missing required applications.zotero fields: {', '.join(missing)}")
     if not zotero["update_url"].startswith("https://"):
         raise SystemExit("applications.zotero.update_url must use HTTPS")
-    main_source = (ROOT / "content" / "main.js").read_text(encoding="utf-8")
     if 'data-zlai-copy-all' not in main_source or '@mozilla.org/widget/clipboardhelper;1' not in main_source:
         raise SystemExit("Reader result must include a working Copy All action backed by Zotero's clipboard helper")
     if '-moz-user-select:text' not in main_source or 'user-select:text' not in main_source:
