@@ -51,7 +51,7 @@ def validate_manifest() -> None:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     if 'flex-wrap:nowrap' not in main_source:
         raise SystemExit("Standalone Z_LAD window must keep all five action buttons in one compact horizontal toolbar")
-    for required in ('FLOATING_WINDOW_DEFAULT_WIDTH = 620', 'FLOATING_WINDOW_DEFAULT_HEIGHT = 380', 'getSelectionPopupScreenRect', 'getFloatingWindowPlacement', 'aboveSpace', 'belowSpace', 'popupWindow.moveTo(placement.left, placement.top)'):
+    for required in ('FLOATING_WINDOW_DEFAULT_WIDTH = 560', 'FLOATING_WINDOW_DEFAULT_HEIGHT = 360', 'getSelectionPopupScreenRect', 'getFloatingWindowPlacement', 'aboveSpace', 'belowSpace', 'popupWindow.moveTo(placement.left, placement.top)'):
         if required not in main_source:
             raise SystemExit(f"Compact non-overlapping window placement is missing: {required}")
     popup_styles = (ROOT / "content" / "popup.css").read_text(encoding="utf-8")
