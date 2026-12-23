@@ -57,7 +57,7 @@ npm run test:smoke
 python build.py
 ```
 
-The build script creates `dist/ZoteroPlugin_0123.xpi` and runs package-level validation.
+The build script creates `dist/ZoteroPlugin_0124.xpi` and runs package-level validation.
 
 ## Project layout
 
