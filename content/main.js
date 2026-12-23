@@ -514,8 +514,8 @@ var LocalAIDictionary = (function () {
       const theme = getTheme();
       root.setAttribute("data-zlai-theme", theme.id);
       root.setAttribute("style", [
-        "display:flex", "flex-direction:column", "gap:8px", "padding:10px",
-        "min-width:260px", "max-width:520px", "font:13px sans-serif",
+        "display:flex", "flex-direction:column", "gap:6px", "padding:8px",
+        "min-width:380px", "max-width:520px", "font:13px sans-serif",
         "box-sizing:border-box", "border:1px solid " + theme.border,
         "border-radius:9px", "background:" + theme.background,
         "color:" + theme.foreground,
@@ -524,20 +524,6 @@ var LocalAIDictionary = (function () {
         "--zlai-border:" + theme.border, "--zlai-accent:" + theme.accent,
         "--zlai-accent-fg:" + theme.accentForeground,
       ].join(";"));
-
-      const topRow = makeButtonRow(doc, root);
-      const dictButtons = [
-        ["有道", "youdao"],
-        ["Free Dict", "free"],
-        ["韦氏", "mw"],
-      ];
-      const aiButtons = [
-        ["段落翻译", "translate"],
-        ["段落总结", "summarize"],
-      ];
-      dictButtons.forEach(([label, action]) => addActionButton(doc, topRow, label, action));
-      const secondRow = makeButtonRow(doc, root);
-      aiButtons.forEach(([label, action]) => addActionButton(doc, secondRow, label, action));
 
       const status = doc.createElement("div");
       status.className = "zlai-status";
@@ -549,29 +535,41 @@ var LocalAIDictionary = (function () {
       resultPanel.className = "zlai-result";
       resultPanel.setAttribute("style", [
         "display:none", "white-space:pre-wrap", "overflow-wrap:anywhere",
-        "max-height:320px", "overflow:auto", "padding:8px",
+        "max-height:190px", "overflow:auto", "padding:6px",
         "border:1px solid " + theme.border, "border-radius:7px",
         "background:" + theme.surface, "color:" + theme.foreground,
         "-moz-user-select:text", "user-select:text", "cursor:text",
       ].join(";"));
-      const copyActionRow = doc.createElement("div");
-      copyActionRow.setAttribute("style", "display:none;justify-content:flex-end;align-items:center;width:100%;margin-top:2px");
+      root.appendChild(status);
+      root.appendChild(resultPanel);
+
+      // Keep all five actions and Copy All on a single compact toolbar below
+      // the output. The copy button is revealed only after a result is ready.
+      const actionRow = makeButtonRow(doc, root);
+      const actionButtons = [
+        ["有道", "youdao"],
+        ["Free Dict", "free"],
+        ["韦氏", "mw"],
+        ["段落翻译", "translate"],
+        ["段落总结", "summarize"],
+      ];
+      actionButtons.forEach(([label, action]) => addActionButton(doc, actionRow, label, action));
+
       const copyAllButton = doc.createElement("button");
       copyAllButton.type = "button";
       copyAllButton.textContent = "复制全部";
       copyAllButton.setAttribute("data-zlai-copy-all", "true");
       copyAllButton.setAttribute("aria-label", "复制当前词典或 AI 输出的全部正文");
       copyAllButton.setAttribute("style", [
-        "display:inline-block", "margin:0", "padding:6px 12px", "min-width:0",
+        "display:none", "flex:1 1 0", "margin:0", "padding:6px 4px", "min-width:0",
         "border:1px solid " + theme.accent, "border-radius:6px",
         "background:" + theme.accent, "color:" + theme.accentForeground,
-        "font:inherit", "font-size:12px", "cursor:pointer", "text-align:center",
+        "font:inherit", "font-size:11px", "white-space:nowrap",
+        "cursor:pointer", "text-align:center",
       ].join(";"));
-      copyActionRow.appendChild(copyAllButton);
-
-      root.appendChild(status);
-      root.appendChild(resultPanel);
-      root.appendChild(copyActionRow);
+      copyAllButton.style.display = "none";
+      copyAllButton.setAttribute("data-zlai-toolbar-copy", "true");
+      actionRow.appendChild(copyAllButton);
 
       let busy = false;
       let currentResultText = "";
@@ -598,7 +596,7 @@ var LocalAIDictionary = (function () {
         buttons.forEach((button) => (button.disabled = true));
         resultPanel.style.display = "none";
         resultPanel.textContent = "";
-        copyActionRow.style.display = "none";
+        copyAllButton.style.display = "none";
         currentResultText = "";
         status.textContent = actionLabel(action) + "：正在查询…";
         try {
@@ -653,7 +651,7 @@ var LocalAIDictionary = (function () {
             resultPanel.appendChild(websiteButton);
           }
           resultPanel.style.display = "block";
-          copyActionRow.style.display = currentResultText ? "flex" : "none";
+          copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：完成";
         } catch (error) {
           if (isDictionaryAction && lookupSequence !== latestDictionaryLookupSequence) {
@@ -664,7 +662,7 @@ var LocalAIDictionary = (function () {
           currentResultText = "请求失败：" + safeErrorMessage(error);
           resultPanel.replaceChildren(makeSelectableResultField(doc, theme, currentResultText));
           resultPanel.style.display = "block";
-          copyActionRow.style.display = currentResultText ? "flex" : "none";
+          copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：失败";
         } finally {
           busy = false;
@@ -694,12 +692,12 @@ var LocalAIDictionary = (function () {
     field.setAttribute("aria-readonly", "true");
     field.readOnly = true;
     field.wrap = "soft";
-    field.rows = 10;
+    field.rows = 5;
     field.spellcheck = false;
     field.tabIndex = 0;
     field.value = String(value ?? "");
     field.setAttribute("style", [
-      "display:block", "width:100%", "min-height:120px", "max-height:280px",
+      "display:block", "width:100%", "height:116px", "min-height:96px", "max-height:150px",
       "box-sizing:border-box", "padding:8px", "border:1px solid " + theme.border,
       "border-radius:5px", "background:" + theme.surface, "color:" + theme.foreground,
       "font:inherit", "line-height:1.45", "resize:vertical", "overflow:auto",
@@ -718,7 +716,7 @@ var LocalAIDictionary = (function () {
 
   function makeButtonRow(doc, root) {
     const row = doc.createElement("div");
-    row.setAttribute("style", "display:flex;gap:7px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%;");
+    row.setAttribute("style", "display:flex;gap:5px;flex-wrap:nowrap;align-items:center;justify-content:space-between;width:100%;overflow-x:auto;padding:2px 0;");
     root.appendChild(row);
     return row;
   }
@@ -729,10 +727,11 @@ var LocalAIDictionary = (function () {
     button.textContent = label;
     button.setAttribute("data-zlai-action", action);
     button.setAttribute("style", [
-      "flex:0 1 142px", "min-width:88px", "padding:7px 10px", "border-radius:6px",
+      "flex:1 1 0", "min-width:0", "padding:6px 4px", "border-radius:6px",
       "border:1px solid var(--zlai-border, #888)",
       "background:var(--zlai-surface, rgba(127,127,127,.12))",
-      "color:var(--zlai-fg, inherit)", "cursor:pointer", "font:inherit", "text-align:center", "margin:0 auto",
+      "color:var(--zlai-fg, inherit)", "cursor:pointer", "font:inherit",
+      "font-size:11px", "white-space:nowrap", "text-align:center", "margin:0",
     ].join(";"));
     parent.appendChild(button);
   }
