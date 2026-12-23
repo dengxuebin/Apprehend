@@ -36,6 +36,13 @@ jobs:
       - name: Build installable XPI
         run: python build.py
 
+      - name: Verify reproducible XPI build
+        shell: bash
+        run: |
+          cp dist/ZoteroPlugin_0123.xpi /tmp/ZoteroPlugin_0123.first.xpi
+          python build.py
+          cmp --silent /tmp/ZoteroPlugin_0123.first.xpi dist/ZoteroPlugin_0123.xpi
+
       - name: Calculate SHA256
         id: checksum
         shell: bash
