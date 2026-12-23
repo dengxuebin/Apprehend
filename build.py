@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0129.xpi"
+XPI_NAME = "ZoteroPlugin_0130.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.29":
-        raise SystemExit("manifest.json version must be 0.1.29")
+    if manifest.get("version") != "0.1.30":
+        raise SystemExit("manifest.json version must be 0.1.30")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -51,12 +51,12 @@ def validate_manifest() -> None:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     if 'flex-wrap:nowrap' not in main_source:
         raise SystemExit("Standalone Z_LAD window must keep all five action buttons in one compact horizontal toolbar")
-    for required in ('FLOATING_WINDOW_DEFAULT_WIDTH = 560', 'FLOATING_WINDOW_DEFAULT_HEIGHT = 360', 'FLOATING_WINDOW_MIN_WIDTH = 480', 'FLOATING_WINDOW_MIN_HEIGHT = 180', 'getSelectionPopupScreenRect', 'getFloatingWindowPlacement', 'aboveSpace', 'belowSpace', 'popupWindow.moveTo(placement.left, placement.top)', 'Math.max(FLOATING_WINDOW_MIN_WIDTH', 'Math.max(FLOATING_WINDOW_MIN_HEIGHT'):
+    for required in ('FLOATING_WINDOW_DEFAULT_WIDTH = 560', 'FLOATING_WINDOW_DEFAULT_HEIGHT = 360', 'FLOATING_WINDOW_MIN_WIDTH = 320', 'FLOATING_WINDOW_MIN_HEIGHT = 180', 'getSelectionPopupScreenRect', 'getFloatingWindowPlacement', 'rightSpace', 'leftSpace', 'readerBrowser.getBoundingClientRect()', '"side-" + side', 'eventDocument.querySelector(".selection-popup")', 'popupWindow.moveTo(placement.left, placement.top)', 'Math.max(FLOATING_WINDOW_MIN_WIDTH', 'Math.max(FLOATING_WINDOW_MIN_HEIGHT'):
         if required not in main_source:
             raise SystemExit(f"Compact non-overlapping window placement is missing: {required}")
     popup_styles = (ROOT / "content" / "popup.css").read_text(encoding="utf-8")
-    if "min-height: 180px" not in popup_styles:
-        raise SystemExit("Standalone window must permit a reduced height on shorter displays")
+    if "min-width: 320px" not in popup_styles or "min-height: 180px" not in popup_styles:
+        raise SystemExit("Standalone window must permit a narrow side-by-side width and reduced height")
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")

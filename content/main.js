@@ -518,27 +518,39 @@ var LocalAIDictionary = (function () {
 
   const FLOATING_WINDOW_DEFAULT_WIDTH = 560;
   const FLOATING_WINDOW_DEFAULT_HEIGHT = 360;
-  const FLOATING_WINDOW_MIN_WIDTH = 480;
+  const FLOATING_WINDOW_MIN_WIDTH = 320;
   const FLOATING_WINDOW_MIN_HEIGHT = 180;
   const FLOATING_WINDOW_SCREEN_MARGIN = 12;
   const FLOATING_WINDOW_GAP = 12;
 
   function getSelectionPopupScreenRect(event, ownerWindow) {
-    const readerWindow = event && event.reader && event.reader._iframeWindow;
-    let sourceWindow = readerWindow || (event && event.doc && event.doc.defaultView) || ownerWindow;
+    const reader = event && event.reader;
+    const readerWindow = reader && reader._iframeWindow;
+    const eventDocument = event && event.doc;
+    let popup = null;
+    let sourceWindow = null;
     let rect = null;
 
+    // ReaderEvent.doc is the document in which Zotero renders the native
+    // SelectionPopup. Prefer it over guessing through the PDF.js document.
     try {
-      const popup = readerWindow && readerWindow.document &&
-        readerWindow.document.querySelector(".selection-popup");
-      if (popup && typeof popup.getBoundingClientRect === "function") {
-        rect = popup.getBoundingClientRect();
-        sourceWindow = popup.ownerDocument && popup.ownerDocument.defaultView || readerWindow;
-      }
+      popup = eventDocument && eventDocument.querySelector(".selection-popup");
     } catch (_) {}
+    if (!popup) {
+      try {
+        popup = readerWindow && readerWindow.document &&
+          readerWindow.document.querySelector(".selection-popup");
+      } catch (_) {}
+    }
+    if (popup && typeof popup.getBoundingClientRect === "function") {
+      try {
+        rect = popup.getBoundingClientRect();
+        sourceWindow = popup.ownerDocument && popup.ownerDocument.defaultView;
+      } catch (_) {}
+    }
 
-    // The public Reader selection event exposes the selected text rectangle.
-    // Use it as a fallback when the native popup DOM is not accessible.
+    // If the native popup node is unavailable, use the Reader event's
+    // selection rectangle as a best-effort anchor rather than the screen center.
     if (!rect) {
       const selectionRect = event && event.params && event.params.rect;
       if (Array.isArray(selectionRect) && selectionRect.length >= 4) {
@@ -548,43 +560,60 @@ var LocalAIDictionary = (function () {
           right: Number(selectionRect[2]),
           bottom: Number(selectionRect[3]),
         };
+        sourceWindow = (eventDocument && eventDocument.defaultView) || readerWindow;
       }
     }
-    if (!rect) return null;
+    if (!rect) {
+      log("native selection popup bounds unavailable; side-by-side placement cannot be guaranteed");
+      return null;
+    }
 
-    let left = Number(rect.left);
-    let top = Number(rect.top);
-    let right = Number(rect.right);
-    let bottom = Number(rect.bottom);
+    const left = Number(rect.left);
+    const top = Number(rect.top);
+    const right = Number(rect.right);
+    const bottom = Number(rect.bottom);
     if (![left, top, right, bottom].every(Number.isFinite)) return null;
 
-    // Convert nested Reader iframe coordinates into the owning Zotero window's
-    // client coordinates before translating them into desktop screen space.
-    let currentWindow = sourceWindow;
     let offsetX = 0;
     let offsetY = 0;
-    let depth = 0;
-    while (currentWindow && currentWindow !== ownerWindow && depth < 8) {
-      let frame = null;
-      try { frame = currentWindow.frameElement; } catch (_) {}
-      if (!frame || typeof frame.getBoundingClientRect !== "function") {
-        // Gecko may expose the viewport's screen origin directly for a child
-        // browsing context, even when its frameElement is inaccessible.
-        const directX = Number(currentWindow.mozInnerScreenX);
-        const directY = Number(currentWindow.mozInnerScreenY);
-        if (Number.isFinite(directX) && Number.isFinite(directY)) {
-          return { left: directX + left, top: directY + top,
-            right: directX + right, bottom: directY + bottom };
+    if (sourceWindow && sourceWindow !== ownerWindow) {
+      // ReaderTab._iframe is the XUL <browser> hosted by Zotero's main
+      // window. Using its client rectangle is more reliable than
+      // contentWindow.frameElement, which can be unavailable for remote
+      // browser frames.
+      const readerBrowser = reader && reader._iframe;
+      const browserWindow = readerBrowser && readerBrowser.contentWindow;
+      if (readerBrowser && typeof readerBrowser.getBoundingClientRect === "function" &&
+          (!browserWindow || sourceWindow === browserWindow || sourceWindow === readerWindow)) {
+        const browserRect = readerBrowser.getBoundingClientRect();
+        offsetX = Number(browserRect.left) + (Number(readerBrowser.clientLeft) || 0);
+        offsetY = Number(browserRect.top) + (Number(readerBrowser.clientTop) || 0);
+      } else {
+        let currentWindow = sourceWindow;
+        let depth = 0;
+        while (currentWindow && currentWindow !== ownerWindow && depth < 8) {
+          let frame = null;
+          try { frame = currentWindow.frameElement; } catch (_) {}
+          if (!frame || typeof frame.getBoundingClientRect !== "function") {
+            const directX = Number(currentWindow.mozInnerScreenX);
+            const directY = Number(currentWindow.mozInnerScreenY);
+            if (Number.isFinite(directX) && Number.isFinite(directY)) {
+              return {
+                left: directX + left, top: directY + top,
+                right: directX + right, bottom: directY + bottom,
+              };
+            }
+            return null;
+          }
+          const frameRect = frame.getBoundingClientRect();
+          offsetX += Number(frameRect.left) + (Number(frame.clientLeft) || 0);
+          offsetY += Number(frameRect.top) + (Number(frame.clientTop) || 0);
+          currentWindow = currentWindow.parent;
+          depth++;
         }
-        return null;
+        if (currentWindow !== ownerWindow) return null;
       }
-      const frameRect = frame.getBoundingClientRect();
-      offsetX += Number(frameRect.left) + (Number(frame.clientLeft) || 0);
-      offsetY += Number(frameRect.top) + (Number(frame.clientTop) || 0);
-      currentWindow = currentWindow.parent;
-      depth++;
     }
-    if (currentWindow !== ownerWindow) return null;
 
     let originX = Number(ownerWindow && ownerWindow.mozInnerScreenX);
     let originY = Number(ownerWindow && ownerWindow.mozInnerScreenY);
@@ -602,6 +631,7 @@ var LocalAIDictionary = (function () {
       originY = (Number(ownerWindow && ownerWindow.screenY) || 0) +
         Math.max(0, outerHeight - innerHeight - borderX);
     }
+
     return {
       left: originX + offsetX + left,
       top: originY + offsetY + top,
@@ -619,53 +649,82 @@ var LocalAIDictionary = (function () {
     const availHeight = Number(screen.availHeight) > 0
       ? Number(screen.availHeight) : (Number(ownerWindow && ownerWindow.innerHeight) || 800);
     const margin = FLOATING_WINDOW_SCREEN_MARGIN;
-    const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, Math.max(FLOATING_WINDOW_MIN_WIDTH, availWidth - margin * 2));
-    const heightLimit = Math.max(FLOATING_WINDOW_MIN_HEIGHT, availHeight - margin * 2);
-    const desiredHeight = Math.min(FLOATING_WINDOW_DEFAULT_HEIGHT, heightLimit);
+    const gap = FLOATING_WINDOW_GAP;
+    const screenRight = availLeft + availWidth;
+    const screenBottom = availTop + availHeight;
+    const height = Math.min(FLOATING_WINDOW_DEFAULT_HEIGHT,
+      Math.max(FLOATING_WINDOW_MIN_HEIGHT, availHeight - margin * 2));
     const anchor = getSelectionPopupScreenRect(event, ownerWindow);
 
     if (!anchor) {
+      // The event should normally expose .selection-popup. Keep an on-screen
+      // emergency placement and emit a diagnostic if Zotero changes its UI.
+      const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, availWidth - margin * 2);
       return {
-        width, height: desiredHeight,
-        left: Math.round(availLeft + (availWidth - width) / 2),
-        top: Math.round(availTop + (availHeight - desiredHeight) / 2),
-        side: "center",
+        width, height,
+        left: Math.round(screenRight - width - margin),
+        top: Math.round(availTop + (availHeight - height) / 2),
+        side: "fallback-right-edge",
       };
     }
 
-    const screenBottom = availTop + availHeight - margin;
-    const belowTop = anchor.bottom + FLOATING_WINDOW_GAP;
-    const aboveBottom = anchor.top - FLOATING_WINDOW_GAP;
-    const belowSpace = Math.max(0, screenBottom - belowTop);
-    const aboveSpace = Math.max(0, aboveBottom - (availTop + margin));
-    let side;
-    if (belowSpace >= desiredHeight) side = "below";
-    else if (aboveSpace >= desiredHeight) side = "above";
-    else if (belowSpace >= FLOATING_WINDOW_MIN_HEIGHT || aboveSpace >= FLOATING_WINDOW_MIN_HEIGHT) {
-      side = belowSpace >= aboveSpace ? "below" : "above";
+    // Place the independent window beside the real native popup, aligned to
+    // its vertical center. Right is preferred; left is used when right cannot fit.
+    const rightLeft = anchor.right + gap;
+    const leftRight = anchor.left - gap;
+    const rightSpace = Math.max(0, screenRight - margin - rightLeft);
+    const leftSpace = Math.max(0, leftRight - (availLeft + margin));
+    let side = "right";
+    if (rightSpace >= FLOATING_WINDOW_DEFAULT_WIDTH) {
+      side = "right";
+    } else if (leftSpace >= FLOATING_WINDOW_DEFAULT_WIDTH) {
+      side = "left";
     } else {
-      // On unusually short displays, use the side with more room and reduce
-      // the initial height rather than covering the native selection popup.
-      side = belowSpace >= aboveSpace ? "below" : "above";
+      side = rightSpace >= leftSpace ? "right" : "left";
     }
 
-    const availableSpace = side === "below" ? belowSpace : aboveSpace;
-    const actualHeight = Math.max(
-      Math.min(FLOATING_WINDOW_MIN_HEIGHT, heightLimit),
-      Math.min(desiredHeight, availableSpace)
-    );
+    const sideSpace = side === "right" ? rightSpace : leftSpace;
+    if (sideSpace >= FLOATING_WINDOW_MIN_WIDTH) {
+      const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, sideSpace);
+      const anchorCenterY = (anchor.top + anchor.bottom) / 2;
+      const minTop = availTop + margin;
+      const maxTop = Math.max(minTop, screenBottom - height - margin);
+      const top = Math.max(minTop, Math.min(maxTop, anchorCenterY - height / 2));
+      const left = side === "right" ? rightLeft : leftRight - width;
+      return {
+        width,
+        height,
+        left: Math.round(left),
+        top: Math.round(top),
+        side: "side-" + side,
+      };
+    }
+
+    // Very narrow screens may not have enough horizontal space for the
+    // minimum usable toolbar. Only then fall back to the clearer vertical side.
+    const belowTop = anchor.bottom + gap;
+    const aboveBottom = anchor.top - gap;
+    const belowSpace = Math.max(0, screenBottom - margin - belowTop);
+    const aboveSpace = Math.max(0, aboveBottom - (availTop + margin));
+    const verticalSide = belowSpace >= aboveSpace ? "below" : "above";
+    const verticalSpace = verticalSide === "below" ? belowSpace : aboveSpace;
+    const fallbackHeight = Math.max(FLOATING_WINDOW_MIN_HEIGHT,
+      Math.min(height, verticalSpace));
+    const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, availWidth - margin * 2);
     const anchorCenterX = (anchor.left + anchor.right) / 2;
     const minLeft = availLeft + margin;
-    const maxLeft = availLeft + availWidth - width - margin;
+    const maxLeft = screenRight - width - margin;
     const left = Math.max(minLeft, Math.min(maxLeft, anchorCenterX - width / 2));
-    const top = side === "below" ? belowTop : aboveBottom - actualHeight;
-
+    const fallbackTop = verticalSide === "below"
+      ? belowTop
+      : aboveBottom - fallbackHeight;
+    const maxVerticalTop = Math.max(availTop + margin, screenBottom - fallbackHeight - margin);
     return {
       width,
-      height: actualHeight,
+      height: fallbackHeight,
       left: Math.round(left),
-      top: Math.round(Math.max(availTop + margin, Math.min(screenBottom - actualHeight, top))),
-      side,
+      top: Math.round(Math.max(availTop + margin, Math.min(maxVerticalTop, fallbackTop))),
+      side: "fallback-" + verticalSide,
     };
   }
 
@@ -692,8 +751,8 @@ var LocalAIDictionary = (function () {
         floatingSelectionWindow = popupWindow;
         floatingSelectionWindowReady = true;
         try {
-          // Apply geometry again after the chrome window has loaded. This
-          // avoids platform-dependent centering overrides from openDialog().
+          // Apply geometry after the chrome window has loaded so Gecko cannot
+          // re-center it over Zotero's native selection popup.
           if (typeof popupWindow.resizeTo === "function") {
             popupWindow.resizeTo(placement.width, placement.height);
           }

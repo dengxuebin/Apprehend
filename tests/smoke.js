@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.29');
+assert.strictEqual(manifest.version, '0.1.30');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -12,7 +12,7 @@ const popupDocument = fs.readFileSync(require('path').join(__dirname, '..', 'con
 const popupStyles = fs.readFileSync(require('path').join(__dirname, '..', 'content', 'popup.css'), 'utf8');
 assert(popupDocument.includes('popup-window.js') && popupDocument.includes('zlai-popup-host'), 'Standalone window document must load its bootstrap script and expose the plugin host');
 assert(popupSource.includes('window.arguments') && popupSource.includes('args.onReady(window)'), 'Standalone window must pass its chrome window back to the plugin');
-assert(popupStyles.includes('min-width: 480px') && popupStyles.includes('min-height: 180px'), 'Standalone window must allow compact stacked dimensions');
+assert(popupStyles.includes('min-width: 320px') && popupStyles.includes('min-height: 180px'), 'Standalone window must allow compact stacked dimensions');
 assert(mainSource.includes('https://www.youdao.com/w/'), 'Youdao must use the no-key web dictionary endpoint');
 assert(!mainSource.includes('https://openapi.youdao.com/v2/dict'), 'Youdao button must not require Zhiyun API keys');
 assert(mainSource.includes('当前任务是【总结】，不是翻译'), 'Summary prompt must explicitly request summarization');
@@ -135,40 +135,54 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   popupWindow.document = popupDoc;
   let openDialogCalls = 0;
   let openDialogArguments = null;
+  let nativePopupRect = { left: 480, top: 280, right: 740, bottom: 330 };
   const nativeSelectionPopup = {
     ownerDocument: null,
-    getBoundingClientRect() { return { left: 480, top: 280, right: 740, bottom: 330 }; },
+    getBoundingClientRect() { return nativePopupRect; },
+  };
+  const readerWindow = {
+    document: {
+      createElement: (tag) => new FakeElement(tag),
+      querySelector(selector) { return selector === '.selection-popup' ? nativeSelectionPopup : null; },
+    },
+  };
+  nativeSelectionPopup.ownerDocument = { defaultView: readerWindow };
+  const readerFrame = {
+    contentWindow: readerWindow,
+    clientLeft: 0,
+    clientTop: 0,
+    getBoundingClientRect() { return { left: 40, top: 70, right: 1240, bottom: 870 }; },
   };
   const parentWindow = {
     mozInnerScreenX: 100,
     mozInnerScreenY: 60,
     screen: { availLeft: 0, availTop: 0, availWidth: 1920, availHeight: 1080 },
-    document: {
-      querySelector(selector) { return selector === '.selection-popup' ? nativeSelectionPopup : null; },
-    },
     openDialog(url, name, features, args) {
       openDialogCalls++;
       openDialogArguments = { url, name, features, args };
       assert(url.endsWith('/popup.xhtml'), 'Reader selection should open the add-on standalone XHTML window');
       assert(features.includes('dialog=no') && features.includes('resizable=yes'), 'Floating window must be non-modal and natively resizable');
+      popupWindow.closed = false;
       args.wrappedJSObject.onReady(popupWindow);
       return popupWindow;
     },
   };
-  nativeSelectionPopup.ownerDocument = { defaultView: parentWindow };
-  const doc = { createElement: (tag) => new FakeElement(tag), defaultView: new FakeElement('reader-window') };
+  const doc = readerWindow.document;
   readerHandlers.get('renderTextSelectionPopup')({
     params: { annotation: { text: 'word' } },
-    reader: { _window: parentWindow, _iframeWindow: parentWindow }, doc, append: (node) => appended.push(node),
+    reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame },
+    doc, append: (node) => appended.push(node),
   });
   assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
   assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
-  assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=360'), 'Standalone window must open with compact Zotero-adjacent dimensions');
-  assert(openDialogArguments.features.includes('left=430') && openDialogArguments.features.includes('top=402'), 'Standalone window must be positioned below the native selection popup with a clear gap');
-  assert.deepStrictEqual(popupWindow.positionCalls[0], [430, 402], 'The native window position should be applied after the chrome window loads');
+  assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=360'), 'Standalone window must open with compact side-by-side dimensions');
+  assert(openDialogArguments.features.includes('left=892') && openDialogArguments.features.includes('top=255'), 'Standalone window must be positioned to the right of the native selection popup');
+  assert.deepStrictEqual(popupWindow.positionCalls[0], [892, 255], 'The native window position should use the translated Reader iframe offset');
   assert.strictEqual(popupWindow.outerWidth, 560, 'The standalone window should start at the compact width');
   assert.strictEqual(popupWindow.outerHeight, 360, 'The standalone window should start at the compact height');
-  assert(popupWindow.screenY >= 60 + 330 + 12, 'The independent window must not overlap the native Zotero selection popup');
+  assert(popupWindow.screenX >= 100 + 40 + 740 + 12, 'The independent window must start to the right of the native Zotero selection popup');
+  assert(mainSource.includes('eventDocument.querySelector(".selection-popup")'), 'Placement must measure the native popup in the Reader event document');
+  assert(mainSource.includes('readerBrowser.getBoundingClientRect()'), 'Placement must translate Reader iframe coordinates through Zotero browser bounds');
   assert(popupWindow.focused, 'The standalone window should be focused when a selection is made');
   assert(popupHost.children.length === 1, 'The independent window host should contain the Z_LAD interface');
   const popupRoot = popupHost.children[0];
@@ -206,8 +220,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(resultText.attributes.style.includes('width:100%') && resultText.attributes.style.includes('height:100%'), 'Result textarea must fill the resize frame');
   assert(resultText.attributes.style.includes('resize:both'), 'The result field must retain standard manual text-area resizing');
   assert(mainSource.includes('popupWindow.resizeTo(nextWidth, nextHeight)'), 'Visible resize handles must resize the native standalone window');
-  assert(mainSource.includes('getFloatingWindowPlacement') && mainSource.includes('aboveSpace') && mainSource.includes('belowSpace'), 'Initial placement must choose the available space above or below Zotero selection popup');
-  assert(mainSource.includes('FLOATING_WINDOW_MIN_WIDTH = 480') && mainSource.includes('FLOATING_WINDOW_MIN_HEIGHT = 180'), 'Resize minimums must match the compact initial window size');
+  assert(mainSource.includes('getFloatingWindowPlacement') && mainSource.includes('rightSpace') && mainSource.includes('leftSpace'), 'Initial placement must choose the available space to the right or left of Zotero selection popup');
+  assert(mainSource.includes('FLOATING_WINDOW_MIN_WIDTH = 320') && mainSource.includes('FLOATING_WINDOW_MIN_HEIGHT = 180'), 'Resize minimums must match the compact side-by-side window size');
   assert(mainSource.includes('popupWindow.moveTo(placement.left, placement.top)'), 'The standalone window must apply the calculated desktop position');
   assert(mainSource.includes('dialog=no') && mainSource.includes('resizable=yes'), 'The selection tool window must be non-modal and OS-resizable');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
@@ -266,6 +280,19 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(popupHost.children[0].attributes['data-zlai-theme'] === 'github-theme', 'GitHub Theme should be selected by stored preference');
   assert(popupHost.children[0].attributes.style.includes('#0d1117'), 'GitHub Theme should apply GitHub dark background to standalone window');
   assert(popupHost.children[0].attributes.style.includes('#2f81f7'), 'GitHub Theme should apply GitHub blue accent to standalone window');
+  // When the native popup is near the right screen edge, the Z_LAD window
+  // must switch to its left side rather than falling back to an overlapping position.
+  popupWindow.closed = true;
+  nativePopupRect = { left: 1250, top: 300, right: 1510, bottom: 350 };
+  readerHandlers.get('renderTextSelectionPopup')({
+    params: { text: 'Left-side placement test' },
+    reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame },
+    doc, append: (node) => appended.push(node),
+  });
+  assert.strictEqual(openDialogCalls, 2, 'A closed standalone window should be recreated for a new selection');
+  assert(openDialogArguments.features.includes('left=818'), 'When the right side is narrow, place Z_LAD to the left of the native popup');
+  assert(popupWindow.screenX + popupWindow.outerWidth <= 100 + 40 + 1250 - 12, 'Left-side placement must leave a gap and not overlap the native popup');
+
   await context.LocalAIDictionary.shutdown();
   assert.strictEqual(popupWindow.closed, true, 'Plugin shutdown must close the standalone selection window');
   console.log('Smoke test passed: independent floating window, resize handles, actions, and Copy All.');
