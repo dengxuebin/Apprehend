@@ -174,7 +174,6 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   });
   assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
   assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
-  assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=360'), 'Standalone window must open with compact Zotero-adjacent dimensions');
   assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=360'), 'Standalone window must open with compact side-by-side dimensions');
   assert(openDialogArguments.features.includes('left=892') && openDialogArguments.features.includes('top=255'), 'Standalone window must be positioned to the right of the native selection popup');
   assert.deepStrictEqual(popupWindow.positionCalls[0], [892, 255], 'The native window position should use the translated Reader iframe offset');
