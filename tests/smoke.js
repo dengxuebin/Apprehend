@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.30');
+assert.strictEqual(manifest.version, '0.1.31');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -258,11 +258,18 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
   assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
   assert(popupRoot.children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
+  // A new selection can move Zotero's native popup. The already-open Z_LAD
+  // window must be repositioned beside this new popup rather than left at the
+  // coordinates from the first selection.
+  nativePopupRect = { left: 300, top: 380, right: 560, bottom: 430 };
   readerHandlers.get('renderTextSelectionPopup')({
     params: { text: 'Second selected text.' },
-    reader: { _window: parentWindow }, doc,
+    reader: { _window: parentWindow, _iframeWindow: readerWindow, _iframe: readerFrame }, doc,
   });
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
+  assert.deepStrictEqual(popupWindow.positionCalls[1], [712, 318], 'A reused Z_LAD window must move beside the native popup at its new location while retaining its user-resized height');
+  assert.strictEqual(popupWindow.outerWidth, 640, 'Repositioning must preserve the user-resized window width when it fits');
+  assert.strictEqual(popupWindow.outerHeight, 435, 'Repositioning must preserve the user-resized window height when it fits');
   assert.strictEqual(
     popupHost.children[0].children[0].textContent,
     "已读取选区：" + "Second selected text.".length + " 个字符",

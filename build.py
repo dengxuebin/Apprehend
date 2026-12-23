@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0130.xpi"
+XPI_NAME = "ZoteroPlugin_0131.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.30":
-        raise SystemExit("manifest.json version must be 0.1.30")
+    if manifest.get("version") != "0.1.31":
+        raise SystemExit("manifest.json version must be 0.1.31")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -60,6 +60,9 @@ def validate_manifest() -> None:
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")
+    for required in ('event, reuseOwnerWindow, currentWidth, currentHeight', 'repositioned reused selection window', 'selection popup bounds unavailable on reuse'):
+        if required not in main_source:
+            raise SystemExit(f"Reused selection window must follow the native popup on every selection: missing {required}")
     popup_page = (ROOT / "content" / "popup.xhtml").read_text(encoding="utf-8")
     popup_script = (ROOT / "content" / "popup-window.js").read_text(encoding="utf-8")
     if 'id="zlai-popup-host"' not in popup_page or 'window.arguments' not in popup_script:
