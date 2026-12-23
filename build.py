@@ -55,8 +55,8 @@ def validate_manifest() -> None:
         if required not in main_source:
             raise SystemExit(f"Compact non-overlapping window placement is missing: {required}")
     popup_styles = (ROOT / "content" / "popup.css").read_text(encoding="utf-8")
-    if "min-width: 320px" not in popup_styles or "min-height: 180px" not in popup_styles:
-        raise SystemExit("Standalone window must permit a narrow side-by-side width and reduced height")
+    if "min-width: 320px" not in popup_styles or "min-height: 80px" not in popup_styles:
+        raise SystemExit("Standalone window must permit a narrow side-by-side width and toolbar-only height")
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")
