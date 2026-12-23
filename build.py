@@ -1,19 +1,29 @@
 from pathlib import Path
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
 XPI_NAME = "ZoteroPlugin_0123.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
+# Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
+REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
+
+
+def write_file(archive: ZipFile, path: Path, base: Path) -> None:
+    info = ZipInfo(path.relative_to(base).as_posix(), date_time=REPRODUCIBLE_ZIP_TIMESTAMP)
+    info.compress_type = ZIP_DEFLATED
+    info.create_system = 3
+    info.external_attr = (0o100644 & 0xFFFF) << 16
+    archive.writestr(info, path.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
 
 
 def add_path(archive: ZipFile, path: Path, base: Path) -> None:
     if path.is_file():
-        archive.write(path, path.relative_to(base).as_posix())
+        write_file(archive, path, base)
         return
     for child in sorted(path.rglob("*")):
         if child.is_file():
-            archive.write(child, child.relative_to(base).as_posix())
+            write_file(archive, child, base)
 
 
 def validate_manifest() -> None:
