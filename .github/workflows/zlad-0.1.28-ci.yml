@@ -3,7 +3,7 @@ name: Z_LAD 0.1.36 Direct Right-Click Copy CI
 on:
   push:
     branches:
-      - feature/0.1.36-right-click-copy
+      - feature/0.1.36-right-click-copy-fix
       - main
   pull_request:
     branches:
