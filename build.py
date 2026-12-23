@@ -97,8 +97,8 @@ def validate_manifest() -> None:
     preference_css = (ROOT / "content" / "preferences.css").read_text(encoding="utf-8")
     if "margin: 4px auto" not in preference_css:
         raise SystemExit("All preference pane buttons must be centered")
-    if "justify-content:center" not in main_source or "text-align:center" not in main_source:
-        raise SystemExit("All Reader popup button rows and labels must be centered")
+    if "flex-wrap:nowrap" not in main_source or "text-align:center" not in main_source:
+        raise SystemExit("Reader popup actions must share one horizontal row with centered labels")
     if "查看官网 Recent Examples on the Web" not in main_source:
         raise SystemExit("Merriam-Webster result must provide a manual link to the full entry for website-only recent examples")
     if "entry.quotes" not in main_source or "entry.suppl.examples" not in main_source:
