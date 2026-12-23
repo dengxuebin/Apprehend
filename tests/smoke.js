@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.31');
+assert.strictEqual(manifest.version, '0.1.32');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -175,11 +175,11 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   });
   assert.strictEqual(appended.length, 0, 'Z_LAD must not insert its full UI into Zotero shared selection popup');
   assert.strictEqual(openDialogCalls, 1, 'The selection event must open one independent floating window');
-  assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=360'), 'Standalone window must open with compact side-by-side dimensions');
+  assert(openDialogArguments.features.includes('width=560') && openDialogArguments.features.includes('height=116'), 'Standalone window must initially open in compact toolbar-only height');
   assert(openDialogArguments.features.includes('left=892') && openDialogArguments.features.includes('top=255'), 'Standalone window must be positioned to the right of the native selection popup');
   assert.deepStrictEqual(popupWindow.positionCalls[0], [892, 255], 'The native window position should use the translated Reader iframe offset');
   assert.strictEqual(popupWindow.outerWidth, 560, 'The standalone window should start at the compact width');
-  assert.strictEqual(popupWindow.outerHeight, 360, 'The standalone window should start at the compact height');
+  assert.strictEqual(popupWindow.outerHeight, 116, 'The standalone window should start collapsed to the toolbar-only height');
   assert(popupWindow.screenX >= 100 + 40 + 740 + 12, 'The independent window must start to the right of the native Zotero selection popup');
   assert(mainSource.includes('eventDocument.querySelector(".selection-popup")'), 'Placement must measure the native popup in the Reader event document');
   assert(mainSource.includes('readerBrowser.getBoundingClientRect()'), 'Placement must translate Reader iframe coordinates through Zotero browser bounds');
@@ -200,12 +200,18 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(actionRow.attributes.style.includes('flex-wrap:nowrap'), 'The action toolbar must stay horizontal rather than stacking into rows');
   assert(actionRow.children.every(button => button.attributes.style.includes('white-space:nowrap')), 'Action labels must remain on one line');
 
+  const initialResultPanel = popupRoot.children.find(child => child.className === 'zlai-result');
+  const initialCopyRow = popupRoot.children.find(child => child.children && child.children.some(node => node.attributes && node.attributes['data-zlai-copy-all']));
+  assert(initialResultPanel.attributes.style.includes('display:none'), 'The lower result panel must remain hidden before an action button is pressed');
+  assert(initialCopyRow.attributes.style.includes('display:none'), 'The Copy All row must remain hidden before an action button is pressed');
+  assert.strictEqual(popupWindow.outerHeight, 116, 'No lower output area should occupy window space before a button is pressed');
   const copyAllButtons = popupRoot.querySelectorAll('button[data-zlai-copy-all]');
   assert.strictEqual(copyAllButtons.length, 1, 'The result popup should add exactly one Copy All button');
   assert.strictEqual(copyAllButtons[0].textContent, '复制全部');
   assert(!popupRoot.querySelectorAll('button[data-zlai-copy-selection]').length, 'No copy-selected button should be added');
   const freeButton = buttons.find(button => button.attributes['data-zlai-action'] === 'free');
   freeButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
+  assert.strictEqual(popupWindow.outerHeight, 360, 'Clicking an action button should expand the lower result area');
   await new Promise(resolve => setTimeout(resolve, 0));
   const resultPanel = popupRoot.children.find(child => child.className === 'zlai-result');
   const resultFrame = resultPanel.children.find(child => child.className === 'zlai-result-frame');
@@ -254,6 +260,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(popupRoot.children[3], copyRow, 'Copy All must be placed in a separate row below the output');
   assert(copyRow.attributes.style.includes('justify-content:center'), 'Copy All should be centered in its own row');
   assert.strictEqual(copyAllButtons[0].style.display, 'inline-block', 'Copy All should appear after output is rendered');
+  assert.strictEqual(copyRow.style.display, 'flex', 'The lower Copy All row should appear only after the action returns a result');
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
   assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
@@ -269,7 +276,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(openDialogCalls, 1, 'A second selection must reuse the existing standalone window instead of opening duplicates');
   assert.deepStrictEqual(popupWindow.positionCalls[1], [712, 318], 'A reused Z_LAD window must move beside the native popup at its new location while retaining its user-resized height');
   assert.strictEqual(popupWindow.outerWidth, 640, 'Repositioning must preserve the user-resized window width when it fits');
-  assert.strictEqual(popupWindow.outerHeight, 435, 'Repositioning must preserve the user-resized window height when it fits');
+  assert.strictEqual(popupWindow.outerHeight, 116, 'A new selection should collapse the lower result area again until another action button is pressed');
+  assert(popupHost.children[0].children[2].attributes.style.includes('display:none'), 'The lower result panel should be hidden again for a new selection');
   assert.strictEqual(
     popupHost.children[0].children[0].textContent,
     "已读取选区：" + "Second selected text.".length + " 个字符",
