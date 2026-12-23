@@ -1,6 +1,6 @@
 # Z_LAD — Zotero Local AI & Dictionary
 
-**Current release: 0.1.23** · Zotero 7–10 · Restartless plugin
+**Current release: 0.1.24** · Zotero 7–10 · Restartless plugin
 
 Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection popup.
 
@@ -9,8 +9,15 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 - **Dictionaries:** Youdao webpage lookup, The Free Dictionary, and separate Merriam-Webster Collegiate Dictionary / Collegiate Thesaurus integrations.
 - **Local AI:** llama.cpp `llama.exe` / `llama-server.exe` with separate GGUF models and ports for paragraph translation and paragraph summary.
 - **Themes:** One Dark Pro, Dracula Official, and **GitHub Theme** (GitHub Dark-inspired). The selected theme is applied to the preferences pane and PDF selection popup.
-- **Copying results:** Dictionary and AI output text can be selected normally and copied with `Ctrl+C`; one **复制全部** button copies the complete current result body.
+- **Copying results:** Dictionary and AI output is shown in a native read-only text area. Click the text, drag to select part of it, and press `Ctrl+C`; one **复制全部** button copies the complete current result body.
 - **Existing settings preserved:** upgrades retain the add-on ID, preference keys, API keys, local model paths, ports, and model parameters.
+
+## 0.1.24 — Native Selectable Output Field
+
+- Renders dictionary and AI output in a native, focusable, read-only `textarea` instead of a styled `div`, so users can click the result, drag-select a portion, and use the standard `Ctrl+C` shortcut.
+- Keeps selection gestures inside the result field from bubbling into PDF Reader popup handlers, without cancelling the browser's native selection or copy behavior.
+- Preserves the single **复制全部** button and its plain-text-only clipboard payload.
+- Keeps previous settings, model paths, ports, prompts, dictionary providers, and themes unchanged.
 
 ## 0.1.23 — Selectable Output and Copy All
 
@@ -29,13 +36,13 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## Install
 
-1. Download `ZoteroPlugin_0123.xpi` from the `releases/` folder or the GitHub Releases page.
+1. Download `ZoteroPlugin_0124.xpi` from the `releases/` folder or the GitHub Releases page.
 2. In Zotero, open **Tools → Plugins**.
 3. Open the gear menu and choose **Install Add-on From File…**.
 4. Select the XPI and restart Zotero.
 5. Open **Edit → Settings → Local AI & Dictionary → Interface Theme** and choose **GitHub Theme**.
 
-The 0.1.23 XPI keeps the same add-on ID and preference keys and can be installed over 0.1.22. The root `updates.json` now lists 0.1.23 first with its verified SHA256, so Zotero can use the existing update manifest URL to check for the release.
+The 0.1.24 XPI keeps the same add-on ID and preference keys and can be installed over 0.1.23 or earlier versions. Existing model paths, ports, prompts, API settings, and theme preferences are retained. The root `updates.json` lists 0.1.24 first with its verified SHA256, so Zotero can use the existing update manifest URL to check for the release.
 
 ## Local model setup
 
@@ -63,7 +70,7 @@ The build script creates `dist/ZoteroPlugin_0123.xpi` and runs package-level val
 
 ## Validation scope
 
-GitHub Actions passed the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.23. A live end-to-end interaction test inside Zotero on Windows was not performed during release preparation and is recommended after installation. A live end-to-end test inside the user's Zotero/Windows environment was not performed as part of this release preparation.
+GitHub Actions will run the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.24. Automated tests verify that result text is rendered in a read-only textarea and that the Copy All button copies the textarea's complete value. A live end-to-end interaction test inside Zotero on Windows is still required to confirm mouse-drag selection and Ctrl+C in the user's actual Reader window.
 
 ## License
 
