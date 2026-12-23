@@ -1,6 +1,6 @@
 # Z_LAD — Zotero Local AI & Dictionary
 
-**Current release: 0.1.28** · Zotero 7–10 · Restartless plugin
+**Current release: 0.1.29** · Zotero 7–10 · Restartless plugin
 
 Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection workflow.
 
@@ -9,8 +9,16 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 - **Dictionaries:** Youdao webpage lookup, The Free Dictionary, and separate Merriam-Webster Collegiate Dictionary / Collegiate Thesaurus integrations.
 - **Local AI:** llama.cpp `llama.exe` / `llama-server.exe` with separate GGUF models and ports for paragraph translation and paragraph summary.
 - **Themes:** One Dark Pro, Dracula Official, and **GitHub Theme** (GitHub Dark-inspired). The selected theme is applied to the preferences pane and PDF selection popup.
-- **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window.
+- **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window. The compact window opens below or above Zotero's native selection popup, choosing the side with enough free screen space.
 - **Existing settings preserved:** upgrades retain the add-on ID, preference keys, API keys, local model paths, ports, and model parameters.
+
+## 0.1.29 — Compact Window and Non-Overlapping Placement
+
+- Reduces the initial independent window size from 760×620 to 620×380 while retaining native resizing.
+- Reads the visible Zotero `.selection-popup` bounds and positions the Z_LAD window vertically below it when space is available, otherwise above it.
+- Keeps a 12 px gap and clamps the window to the available screen area; on shorter displays, reduces its initial height instead of covering the native popup.
+- Reuses the user's manually resized/moved window on later selections without resetting its dimensions or position.
+- Preserves the selected theme, model paths, ports, prompts, dictionary providers, and all existing preferences.
 
 ## 0.1.28 — Independent Resizable Selection Window
 
@@ -66,13 +74,13 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## Install
 
-1. Download `ZoteroPlugin_0128.xpi` from the `releases/` folder or the GitHub Releases page.
+1. Download `ZoteroPlugin_0129.xpi` from the `releases/` folder or the GitHub Releases page.
 2. In Zotero, open **Tools → Plugins**.
 3. Open the gear menu and choose **Install Add-on From File…**.
 4. Select the XPI and restart Zotero.
 5. Open **Edit → Settings → Local AI & Dictionary → Interface Theme** and choose **GitHub Theme**.
 
-The 0.1.28 XPI keeps the same add-on ID and preference keys and can be installed over 0.1.24 or earlier versions. Existing model paths, ports, prompts, API settings, and theme preferences are retained. The root `updates.json` lists the latest release first, so Zotero can use the existing update manifest URL to check for updates.
+The 0.1.29 XPI keeps the same add-on ID and preference keys and can be installed over 0.1.24 or earlier versions. Existing model paths, ports, prompts, API settings, and theme preferences are retained. The root `updates.json` lists the latest release first, so Zotero can use the existing update manifest URL to check for updates.
 
 ## Local model setup
 
@@ -87,7 +95,7 @@ npm run test:smoke
 python build.py
 ```
 
-The build script creates `dist/ZoteroPlugin_0128.xpi` and runs package-level validation.
+The build script creates `dist/ZoteroPlugin_0129.xpi` and runs package-level validation.
 
 ## Project layout
 
@@ -96,11 +104,11 @@ The build script creates `dist/ZoteroPlugin_0128.xpi` and runs package-level val
 - `defaults/`: default Zotero preferences.
 - `tests/`: automated smoke tests.
 - `releases/`: installable XPI and versioned release/source archives.
-- `RELEASE_NOTES_0.1.28.md`: this release's changes and validation scope.
+- `RELEASE_NOTES_0.1.29.md`: this release's changes and validation scope.
 
 ## Validation scope
 
-GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.28. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior and native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
+GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.29. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior and native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
 
 ## License
 
