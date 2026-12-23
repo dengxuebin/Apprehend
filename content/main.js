@@ -95,7 +95,7 @@ var LocalAIDictionary = (function () {
   }
 
   function logRuntimeStateFailure(error) {
-    try { Zotero.debug("[LocalAIDictionary] shared runtime state unavailable: " + String(error)); }
+    try { Zotero.debug("[Apprehend] shared runtime state unavailable: " + String(error)); }
     catch (_) {}
   }
 
@@ -109,7 +109,7 @@ var LocalAIDictionary = (function () {
   }
 
   function log(...args) {
-    const message = "[LocalAIDictionary] " + args.map(String).join(" ");
+    const message = "[Apprehend] " + args.map(String).join(" ");
     try { Zotero.debug(message); } catch (_) {}
     try { Services.console.logStringMessage(message); } catch (_) {}
   }
@@ -740,7 +740,7 @@ var LocalAIDictionary = (function () {
       if (floatingSelectionWindowReady) {
         // The native SelectionPopup is re-created/repositioned for every text
         // selection. Recalculate its screen bounds every time; keeping the
-        // old Z_LAD position is what caused it to cover the native popup after
+        // old Apprehend position is what caused it to cover the native popup after
         // the user selected text elsewhere in the Reader.
         try {
           const reuseOwnerWindow = (event && event.reader && event.reader._window) ||
@@ -865,7 +865,7 @@ var LocalAIDictionary = (function () {
       status.setAttribute("style", "font-size:12px;color:" + theme.muted + ";min-height:16px;text-align:center");
       status.textContent = selectedText
         ? "已读取选区：" + selectedText.length + " 个字符"
-        : "选区事件已触发，但暂未读取到文字；请查看 Zotero Debug Output 中的 [LocalAIDictionary] 日志。";
+        : "选区事件已触发，但暂未读取到文字；请查看 Zotero Debug Output 中的 [Apprehend] 日志。";
       const resultPanel = doc.createElement("div");
       resultPanel.className = "zlai-result";
       resultPanel.setAttribute("style", [
@@ -2086,7 +2086,7 @@ var LocalAIDictionary = (function () {
       src: root + "content/preferences.xhtml",
       scripts: [root + "content/preferences.js"],
       stylesheets: [root + "content/preferences.css"],
-      label: "本地 AI 与词典",
+      label: "Apprehend 1.0",
     };
     log("registering preference pane; src=" + options.src);
     try {
