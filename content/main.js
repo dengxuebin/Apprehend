@@ -1199,26 +1199,45 @@ var LocalAIDictionary = (function () {
       "-moz-user-select:text", "user-select:text", "cursor:text",
     ].join(";"));
 
+    // Snapshot the active selection before Firefox applies the secondary-button
+    // default action. In native text controls that action may move the caret and
+    // collapse selectionStart/selectionEnd before the later contextmenu event.
+    let rightClickSelection = null;
+    function readSelectedFieldText() {
+      const start = Math.max(0, Number(field.selectionStart) || 0);
+      const end = Math.max(start, Number(field.selectionEnd) || 0);
+      return end > start ? String(field.value || "").slice(start, end) : "";
+    }
+
     // Keep PDF Reader popup handlers from treating text-selection gestures
     // inside the result field as a new PDF text selection or dismiss action.
     // Do not prevent the default behavior for normal selection or Ctrl+C.
     ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick"].forEach((type) => {
-      field.addEventListener(type, (event) => event.stopPropagation());
+      field.addEventListener(type, (event) => {
+        if (type === "pointerdown" || type === "mousedown") {
+          const button = Number(event.button);
+          if (type === "pointerdown") {
+            rightClickSelection = button === 2 ? readSelectedFieldText() : null;
+          } else if (button === 2 && rightClickSelection === null) {
+            // Compatibility fallback for environments without Pointer Events.
+            rightClickSelection = readSelectedFieldText();
+          } else if (button === 0) {
+            rightClickSelection = null;
+          }
+        }
+        event.stopPropagation();
+      });
     });
 
     // In this result field, right-click copies the selected substring directly.
-    // Suppress the native context menu so no menu is shown; when no text is
-    // selected, leave the clipboard untouched and explain what to do instead.
+    // Use the pre-click snapshot because the browser may already have collapsed
+    // the live textarea selection by the time contextmenu is dispatched.
     field.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      const start = Math.max(0, Number(field.selectionStart) || 0);
-      const end = Math.max(start, Number(field.selectionEnd) || 0);
-      if (end <= start) {
-        if (typeof onRightClickCopy === "function") onRightClickCopy({ copied: false, reason: "empty" });
-        return;
-      }
-      const selectedText = String(field.value || "").slice(start, end);
+      let selectedText = rightClickSelection;
+      rightClickSelection = null;
+      if (selectedText === null) selectedText = readSelectedFieldText();
       if (!selectedText) {
         if (typeof onRightClickCopy === "function") onRightClickCopy({ copied: false, reason: "empty" });
         return;
