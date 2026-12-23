@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0124.xpi"
+XPI_NAME = "ZoteroPlugin_0125.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.24":
-        raise SystemExit("manifest.json version must be 0.1.24")
+    if manifest.get("version") != "0.1.25":
+        raise SystemExit("manifest.json version must be 0.1.25")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -49,6 +49,10 @@ def validate_manifest() -> None:
         raise SystemExit("Reader result textarea must isolate mouse-selection gestures from PDF Reader popup handlers")
     if 'data-zlai-copy-selection' in main_source:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
+    if 'flex-wrap:nowrap' not in main_source or 'min-width:380px' not in main_source:
+        raise SystemExit("Reader popup must use one compact horizontal action toolbar")
+    if 'height:116px' not in main_source or 'max-height:190px' not in main_source:
+        raise SystemExit("Reader output panel must remain compact so the action toolbar stays visible")
     preferences = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")
     if "translationUrl" in preferences or "summaryUrl" in preferences:
         raise SystemExit("Local translation/summary preferences must use executable and GGUF paths, not API URLs")
