@@ -5,7 +5,7 @@
         {
           "version": "1.0.0",
           "update_link": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/releases/Apprehend_1.0.0.xpi",
-          "update_hash": "sha256:1b7e35e4f5ad326b622498b0d9aa7945b3553286e5e95ea9ba74b5fb19e2b085",
+          "update_hash": "sha256:a796d7d14e1ced37b1a1de2cade2961a75f4f5c7db8601d776e7c084e1828826",
           "applications": {
             "zotero": {
               "strict_min_version": "7.0",
