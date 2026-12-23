@@ -494,28 +494,93 @@ var LocalAIDictionary = (function () {
     return String(value || "").trim();
   }
 
+  let floatingSelectionWindow = null;
+  let floatingSelectionWindowReady = false;
+  let floatingSelectionText = "";
+
   function renderSelectionPopup(event) {
     try {
       const params = (event && event.params) || {};
       const doc = event && event.doc;
-      const append = event && event.append;
       const selectedText = readSelectedText(event, params);
       log("selection event fired; eventKeys=" + Object.keys(event || {}).join(",") +
         "; paramKeys=" + Object.keys(params).join(",") +
         "; textLength=" + selectedText.length);
-
-      if (!doc || typeof append !== "function") {
-        log("selection event missing doc/append; doc=" + !!doc + "; append=" + typeof append);
+      if (!doc) {
+        log("selection event missing Reader document");
         return;
       }
+      openFloatingSelectionWindow(event, selectedText);
+    } catch (error) {
+      log("selection event window launch failed", error && error.stack ? error.stack : errorMessage(error));
+    }
+  }
 
+  function openFloatingSelectionWindow(event, selectedText) {
+    floatingSelectionText = String(selectedText || "");
+    if (floatingSelectionWindow && !floatingSelectionWindow.closed) {
+      if (floatingSelectionWindowReady) {
+        renderSelectionPanel(floatingSelectionWindow, floatingSelectionText);
+      }
+      try { floatingSelectionWindow.focus(); } catch (_) {}
+      return floatingSelectionWindow;
+    }
+
+    const ownerWindow = (event && event.reader && event.reader._window) ||
+      (typeof Zotero.getMainWindow === "function" ? Zotero.getMainWindow() : null);
+    const popupURL = "chrome://zotero-local-ai-dictionary/content/popup.xhtml";
+    const windowName = "zlad-selection-result-window";
+    const windowFeatures = "chrome,titlebar,close,resizable=yes,dependent=yes,dialog=no,centerscreen,width=760,height=620";
+    const windowArguments = {
+      onReady(popupWindow) {
+        floatingSelectionWindow = popupWindow;
+        floatingSelectionWindowReady = true;
+        try {
+          renderSelectionPanel(popupWindow, floatingSelectionText);
+          popupWindow.focus();
+        } catch (error) {
+          log("standalone selection window render failed", error && error.stack ? error.stack : errorMessage(error));
+        }
+      },
+      onClose(popupWindow) {
+        if (floatingSelectionWindow === popupWindow) {
+          floatingSelectionWindow = null;
+          floatingSelectionWindowReady = false;
+        }
+      },
+    };
+    // WindowWatcher requires wrappedJSObject when arguments cross into a new
+    // chrome window. openDialog accepts the same object from a parent window.
+    windowArguments.wrappedJSObject = windowArguments;
+
+    let popupWindow;
+    if (ownerWindow && typeof ownerWindow.openDialog === "function") {
+      popupWindow = ownerWindow.openDialog(popupURL, windowName, windowFeatures, windowArguments);
+    } else if (Services && Services.ww && typeof Services.ww.openWindow === "function") {
+      popupWindow = Services.ww.openWindow(ownerWindow || null, popupURL, windowName, windowFeatures, windowArguments);
+    } else {
+      throw new Error("当前 Zotero 环境没有可用的独立窗口服务。");
+    }
+    if (!floatingSelectionWindow) floatingSelectionWindow = popupWindow;
+    try { popupWindow && popupWindow.focus && popupWindow.focus(); } catch (_) {}
+    log("opened independent resizable selection window; width=760; height=620");
+    return popupWindow;
+  }
+
+  function renderSelectionPanel(popupWindow, selectedText) {
+    try {
+      const doc = popupWindow && popupWindow.document;
+      const host = doc && doc.getElementById("zlai-popup-host");
+      if (!doc || !host) throw new Error("独立窗口未提供 #zlai-popup-host 容器。");
+      const append = (node) => host.replaceChildren(node);
       const root = doc.createElement("div");
       root.className = "zlai-selection-tools";
       const theme = getTheme();
       root.setAttribute("data-zlai-theme", theme.id);
       root.setAttribute("style", [
-        "display:flex", "flex-direction:column", "gap:6px", "padding:8px",
-        "min-width:380px", "width:520px", "max-width:none", "font:13px sans-serif",
+        "display:flex", "flex-direction:column", "gap:8px", "padding:10px",
+        "width:100%", "height:100%", "min-width:0", "min-height:0",
+        "max-width:none", "max-height:none", "font:13px sans-serif",
         "box-sizing:border-box", "border:1px solid " + theme.border,
         "border-radius:9px", "background:" + theme.background,
         "color:" + theme.foreground,
@@ -534,7 +599,8 @@ var LocalAIDictionary = (function () {
       const resultPanel = doc.createElement("div");
       resultPanel.className = "zlai-result";
       resultPanel.setAttribute("style", [
-        "display:none", "white-space:pre-wrap", "overflow-wrap:anywhere",
+        "display:none", "flex:1 1 auto", "flex-direction:column", "min-height:0",
+        "white-space:pre-wrap", "overflow-wrap:anywhere",
         "width:100%", "overflow:visible", "padding:6px",
         "border:1px solid " + theme.border, "border-radius:7px",
         "background:" + theme.surface, "color:" + theme.foreground,
@@ -544,11 +610,11 @@ var LocalAIDictionary = (function () {
       resultFrame.className = "zlai-result-frame";
       resultFrame.setAttribute("data-zlai-result-frame", "true");
       resultFrame.setAttribute("style", [
-        "position:relative", "display:block", "width:100%", "height:180px",
-        "min-width:260px", "min-height:120px", "box-sizing:border-box",
+        "position:relative", "display:block", "flex:1 1 auto", "width:100%", "height:100%",
+        "min-width:0", "min-height:120px", "box-sizing:border-box",
         "overflow:hidden", "border-radius:5px",
       ].join(";"));
-      const resizeHandles = createResultResizeHandles(doc, root, resultFrame, theme);
+      const resizeHandles = createResultResizeHandles(doc, popupWindow, resultFrame, theme);
 
       function mountResultText(value) {
         const field = makeSelectableResultField(doc, theme, value);
@@ -671,7 +737,7 @@ var LocalAIDictionary = (function () {
             });
             resultPanel.appendChild(websiteButton);
           }
-          resultPanel.style.display = "block";
+          resultPanel.style.display = "flex";
           copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：完成";
         } catch (error) {
@@ -683,7 +749,7 @@ var LocalAIDictionary = (function () {
           currentResultText = "请求失败：" + safeErrorMessage(error);
           resultPanel.replaceChildren();
           mountResultText(currentResultText);
-          resultPanel.style.display = "block";
+          resultPanel.style.display = "flex";
           copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：失败";
         } finally {
@@ -698,10 +764,10 @@ var LocalAIDictionary = (function () {
           runAction(button.getAttribute("data-zlai-action"));
         });
       });
-      append(root);
-      log("selection popup appended; textLength=" + selectedText.length);
+      host.replaceChildren(root);
+      log("standalone selection window rendered; textLength=" + selectedText.length);
     } catch (error) {
-      log("selection popup error", error && error.stack ? error.stack : errorMessage(error));
+      log("standalone selection panel render failed", error && error.stack ? error.stack : errorMessage(error));
     }
   }
 
