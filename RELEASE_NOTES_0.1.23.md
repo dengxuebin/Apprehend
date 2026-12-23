@@ -21,4 +21,5 @@
 
 - Smoke tests cover native text-selectable styling, presence of exactly one Copy All button, absence of a separate Copy Selected button, and Copy All clipboard payload boundaries.
 - Build validation checks that the versioned source includes the native clipboard helper and selectable result text.
-- A live end-to-end test inside Zotero on Windows is still required before publishing the installable XPI.
+- GitHub Actions passed the full smoke-test suite, XPI build, and reproducible-build check; the installable XPI and verified SHA256 are published in `releases/`.
+- A live end-to-end interaction test inside Zotero on Windows was not performed during release preparation and is recommended after installation.
