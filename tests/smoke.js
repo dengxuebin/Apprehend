@@ -207,6 +207,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(resultText.attributes.style.includes('resize:both'), 'The result field must retain standard manual text-area resizing');
   assert(mainSource.includes('popupWindow.resizeTo(nextWidth, nextHeight)'), 'Visible resize handles must resize the native standalone window');
   assert(mainSource.includes('getFloatingWindowPlacement') && mainSource.includes('aboveSpace') && mainSource.includes('belowSpace'), 'Initial placement must choose the available space above or below Zotero selection popup');
+  assert(mainSource.includes('FLOATING_WINDOW_MIN_WIDTH = 480') && mainSource.includes('FLOATING_WINDOW_MIN_HEIGHT = 180'), 'Resize minimums must match the compact initial window size');
   assert(mainSource.includes('popupWindow.moveTo(placement.left, placement.top)'), 'The standalone window must apply the calculated desktop position');
   assert(mainSource.includes('dialog=no') && mainSource.includes('resizable=yes'), 'The selection tool window must be non-modal and OS-resizable');
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
