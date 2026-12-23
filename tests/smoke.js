@@ -142,6 +142,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   };
   const readerWindow = {
     document: {
+      createElement: (tag) => new FakeElement(tag),
       querySelector(selector) { return selector === '.selection-popup' ? nativeSelectionPopup : null; },
     },
   };
