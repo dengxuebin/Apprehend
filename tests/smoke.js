@@ -214,8 +214,11 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   const freeButton = buttons.find(button => button.attributes['data-zlai-action'] === 'free');
   freeButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(popupWindow.outerHeight, 360, 'Clicking an action button should expand the lower result area');
+  const pendingPanel = popupRoot.children.find(child => child.className === 'zlai-result');
+  assert(pendingPanel.children.some(child => String(child.textContent || '').includes('正在查询')), 'The expanded lower area should show a pending message while the action runs');
   await new Promise(resolve => setTimeout(resolve, 0));
   const resultPanel = popupRoot.children.find(child => child.className === 'zlai-result');
+  assert(!resultPanel.children.some(child => String(child.textContent || '').includes('正在查询')), 'The pending message should be removed when the actual result is displayed');
   const resultFrame = resultPanel.children.find(child => child.className === 'zlai-result-frame');
   const resultText = resultPanel.querySelectorAll('textarea[data-zlai-result-text]')[0];
   assert(resultText && resultText.tagName === 'textarea', 'Dictionary result body must use a native textarea control');
