@@ -60,6 +60,9 @@ def validate_manifest() -> None:
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")
+    for required in ('getFloatingWindowPlacement(event, reuseOwnerWindow, currentWidth, currentHeight)', 'repositioned reused selection window', 'selection popup bounds unavailable on reuse'):
+        if required not in main_source:
+            raise SystemExit(f"Reused selection window must follow the native popup on every selection: missing {required}")
     popup_page = (ROOT / "content" / "popup.xhtml").read_text(encoding="utf-8")
     popup_script = (ROOT / "content" / "popup-window.js").read_text(encoding="utf-8")
     if 'id="zlai-popup-host"' not in popup_page or 'window.arguments' not in popup_script:
