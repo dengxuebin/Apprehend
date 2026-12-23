@@ -518,6 +518,7 @@ var LocalAIDictionary = (function () {
 
   const FLOATING_WINDOW_DEFAULT_WIDTH = 560;
   const FLOATING_WINDOW_DEFAULT_HEIGHT = 360;
+  const FLOATING_WINDOW_MIN_WIDTH = 480;
   const FLOATING_WINDOW_MIN_HEIGHT = 180;
   const FLOATING_WINDOW_SCREEN_MARGIN = 12;
   const FLOATING_WINDOW_GAP = 12;
@@ -618,7 +619,7 @@ var LocalAIDictionary = (function () {
     const availHeight = Number(screen.availHeight) > 0
       ? Number(screen.availHeight) : (Number(ownerWindow && ownerWindow.innerHeight) || 800);
     const margin = FLOATING_WINDOW_SCREEN_MARGIN;
-    const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, Math.max(480, availWidth - margin * 2));
+    const width = Math.min(FLOATING_WINDOW_DEFAULT_WIDTH, Math.max(FLOATING_WINDOW_MIN_WIDTH, availWidth - margin * 2));
     const heightLimit = Math.max(FLOATING_WINDOW_MIN_HEIGHT, availHeight - margin * 2);
     const desiredHeight = Math.min(FLOATING_WINDOW_DEFAULT_HEIGHT, heightLimit);
     const anchor = getSelectionPopupScreenRect(event, ownerWindow);
@@ -983,8 +984,8 @@ var LocalAIDictionary = (function () {
         event.stopPropagation();
         const startX = Number(event.clientX) || 0;
         const startY = Number(event.clientY) || 0;
-        const startWidth = Math.max(620, Number(popupWindow && popupWindow.outerWidth) || 760);
-        const startHeight = Math.max(440, Number(popupWindow && popupWindow.outerHeight) || 620);
+        const startWidth = Math.max(FLOATING_WINDOW_MIN_WIDTH, Number(popupWindow && popupWindow.outerWidth) || FLOATING_WINDOW_DEFAULT_WIDTH);
+        const startHeight = Math.max(FLOATING_WINDOW_MIN_HEIGHT, Number(popupWindow && popupWindow.outerHeight) || FLOATING_WINDOW_DEFAULT_HEIGHT);
         let active = true;
         const finish = () => {
           if (!active) return;
@@ -1002,10 +1003,10 @@ var LocalAIDictionary = (function () {
           let nextWidth = startWidth;
           let nextHeight = startHeight;
           if (definition.axis === "x" || definition.axis === "both") {
-            nextWidth = Math.max(620, Math.round(startWidth + (Number.isFinite(x) ? x - startX : 0)));
+            nextWidth = Math.max(FLOATING_WINDOW_MIN_WIDTH, Math.round(startWidth + (Number.isFinite(x) ? x - startX : 0)));
           }
           if (definition.axis === "y" || definition.axis === "both") {
-            nextHeight = Math.max(440, Math.round(startHeight + (Number.isFinite(y) ? y - startY : 0)));
+            nextHeight = Math.max(FLOATING_WINDOW_MIN_HEIGHT, Math.round(startHeight + (Number.isFinite(y) ? y - startY : 0)));
           }
           try {
             if (!popupWindow || typeof popupWindow.resizeTo !== "function") {
