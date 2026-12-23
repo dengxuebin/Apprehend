@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.32');
+assert.strictEqual(manifest.version, '0.1.33');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -23,6 +23,9 @@ assert(mainSource.includes('模型可能仍在加载或生成'), 'Local model ti
 assert(mainSource.includes('llama.cpp OpenAI-compatible completion route is /v1/completions'), 'PLaMo must use llama.cpp OpenAI completions route');
 assert(mainSource.includes('logo.alt = ""'), 'Merriam-Webster logo must not expose wrapped alt text if its image fails');
 assert(mainSource.includes('logo.onerror = () => { logo.style.display = "none"; }'), 'Failed Merriam-Webster logo must be hidden instead of showing a broken-image placeholder');
+assert(mainSource.includes('websiteButton.textContent = "官网释义"'), 'Merriam-Webster website action must use the shorter 官网释义 label');
+assert(!mainSource.includes('查看官网 Recent Examples on the Web'), 'The old long Merriam-Webster website button label must be removed');
+assert(mainSource.includes('"background:none", "opacity:0"'), 'The visible diagonal resize marker must be removed while keeping its resize hit zone');
 assert(!mainSource.includes('logo.alt = "Merriam-Webster"'), 'Merriam-Webster name must not appear as broken image alt text');
 assert(mainSource.includes('startModel: startModelService'), 'Local model start API should be exposed to settings');
 assert(mainSource.includes('https://api.dictionaryapi.dev/api/v2/entries/en/'), 'Free button must follow the zotero-pdf-translate FreeDictionaryAPI endpoint');
@@ -70,6 +73,7 @@ class FakeElement {
 const readerHandlers = new Map();
 const prefs = {};
 const clipboardWrites = [];
+const launchedUrls = [];
 const context = {
   crypto: globalThis.crypto,
   Components: {
@@ -95,11 +99,18 @@ const context = {
     PreferencePanes: { async register() { return true; }, unregister() {} },
     Prefs: { get(key) { return prefs[key]; }, set(key, value) { prefs[key] = value; } },
     debug() {},
+    launchURL(url) { launchedUrls.push(String(url)); },
     HTTP: { async request(method, url, options) {
       if (url.endsWith('/health')) return { status: 200, response: { status: 'ok' } };
       if (url.includes('www.youdao.com/w/')) return { status: 200, response: '<div id="phrsListTab"><div>英 [ˈwɜːd]</div><div>n. 词语；单词</div></div><div id="webTrans" class="trans-wrapper trans-tab">' };
       if (url.includes('dictionaryapi.dev/api/v2/entries/en/')) return { status: 200, response: JSON.stringify([{ word: 'word', phonetic: '/wɜːrd/', meanings: [{ partOfSpeech: 'noun', definitions: [{ definition: 'a unit of language' }] }] }]) };
-      if (url.includes('dictionaryapi.com')) return { status: 200, response: '[]' };
+      if (url.includes('dictionaryapi.com')) return { status: 200, response: JSON.stringify([{
+        meta: { id: 'word:1', stems: ['word'] },
+        hwi: { hw: 'word' },
+        fl: 'noun',
+        shortdef: ['a unit of language'],
+        def: [],
+      }]) };
       if (url.includes('/v1/completions')) return { status: 200, response: { choices: [{ text: '这是译文。' }] } };
       if (url.includes('/chat/completions')) return { status: 200, response: { choices: [{ message: { content: '这是摘要。' } }] } };
       throw new Error('Unexpected URL in smoke test: ' + url);
@@ -229,7 +240,9 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(resultFrame && resultFrame.attributes['data-zlai-result-frame'], 'Result text must sit inside a dedicated resizable frame');
   assert(resultFrame.attributes.style.includes('height:100%'), 'Result frame must expand with the standalone window content area');
   assert(resultText.attributes.style.includes('width:100%') && resultText.attributes.style.includes('height:100%'), 'Result textarea must fill the resize frame');
-  assert(resultText.attributes.style.includes('resize:both'), 'The result field must retain standard manual text-area resizing');
+  assert(resultText.attributes.style.includes('resize:none'), 'The result field must not show the native diagonal resize marker');
+  assert(resultText.attributes.style.includes('border:0') && resultText.attributes.style.includes('outline:none') && resultText.attributes.style.includes('box-shadow:none'), 'The result field must not show a border or focus outline');
+  assert(!resultPanel.attributes.style.includes('border:1px solid'), 'The result panel must not draw an outline around the output area');
   assert(mainSource.includes('popupWindow.resizeTo(nextWidth, nextHeight)'), 'Visible resize handles must resize the native standalone window');
   assert(mainSource.includes('getFloatingWindowPlacement') && mainSource.includes('rightSpace') && mainSource.includes('leftSpace'), 'Initial placement must choose the available space to the right or left of Zotero selection popup');
   assert(mainSource.includes('FLOATING_WINDOW_MIN_WIDTH = 320') && mainSource.includes('FLOATING_WINDOW_MIN_HEIGHT = 180'), 'Resize minimums must match the compact side-by-side window size');
@@ -244,7 +257,11 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(mouseDownPropagationStopped, 'Textarea mouse selection gestures should not bubble into PDF Reader selection handlers');
   assert.strictEqual(resultPanel.attributes.style.includes('overflow:visible'), true, 'Result wrapper must not clip the user-resized frame');
   assert.strictEqual(resultPanel.attributes.style.includes('max-height:190px'), false, 'Result wrapper must not impose the old fixed maximum height');
-  assert.strictEqual(resultPanel.querySelectorAll('[data-zlai-resize]').length, 3, 'Right edge, bottom edge, and lower-right corner must have visible mouse resize handles');
+  assert.strictEqual(resultPanel.querySelectorAll('[data-zlai-resize]').length, 3, 'Invisible resize hit zones must remain available on the right edge, bottom edge, and lower-right corner');
+  assert(resultPanel.querySelectorAll('[data-zlai-resize]').every(handle =>
+    handle.attributes.style.includes('opacity:0') &&
+    !handle.attributes.style.includes('linear-gradient')
+  ), 'Resize hit zones must not draw blue rails or the diagonal // marker');
   const rightHandle = resultPanel.querySelectorAll('[data-zlai-resize]').find(handle => handle.attributes['data-zlai-resize'] === 'right');
   const bottomHandle = resultPanel.querySelectorAll('[data-zlai-resize]').find(handle => handle.attributes['data-zlai-resize'] === 'bottom');
   let resizeDownPrevented = false;
@@ -266,6 +283,19 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert(copyRow.attributes.style.includes('justify-content:center'), 'Copy All should be centered in its own row');
   assert.strictEqual(copyAllButtons[0].style.display, 'inline-block', 'Copy All should appear after output is rendered');
   assert.strictEqual(copyRow.style.display, 'flex', 'The lower Copy All row should appear only after the action returns a result');
+
+  // The Merriam-Webster website action belongs in a compact top-right header.
+  prefs['extensions.zotero.localAIDictionary.mwDictionaryKey'] = 'smoke-test-key';
+  const mwButton = buttons.find(button => button.attributes['data-zlai-action'] === 'mw');
+  mwButton.listeners.click({ preventDefault() {}, stopPropagation() {} });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const mwResultPanel = popupRoot.children.find(child => child.className === 'zlai-result');
+  const mwHeader = mwResultPanel.children.find(child => child.className === 'zlai-result-header');
+  assert(mwHeader && mwHeader.attributes.style.includes('justify-content:flex-end'), 'Merriam-Webster website action must be in a right-aligned result header');
+  assert.strictEqual(mwHeader.children[0].textContent, '官网释义', 'Merriam-Webster website action must be labeled 官网释义');
+  assert(mwHeader.children[0].attributes.style.includes('background:transparent') && mwHeader.children[0].attributes.style.includes('border:0'), 'Merriam-Webster website action should be a compact, borderless text-style control');
+  mwHeader.children[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
+  assert.deepStrictEqual(launchedUrls, ['https://www.merriam-webster.com/dictionary/word'], '官网释义 must open the current selected word on Merriam-Webster');
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
   assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
