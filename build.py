@@ -49,8 +49,8 @@ def validate_manifest() -> None:
         raise SystemExit("Reader result textarea must isolate mouse-selection gestures from PDF Reader popup handlers")
     if 'data-zlai-copy-selection' in main_source:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
-    if 'flex-wrap:nowrap' not in main_source or 'min-width:380px' not in main_source:
-        raise SystemExit("Reader popup must keep all five action buttons in one compact horizontal toolbar")
+    if 'flex-wrap:nowrap' not in main_source:
+        raise SystemExit("Standalone Z_LAD window must keep all five action buttons in one compact horizontal toolbar")
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")
