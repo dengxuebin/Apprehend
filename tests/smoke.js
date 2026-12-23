@@ -268,7 +268,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   });
   assert(contextMenuPrevented && contextMenuPropagationStopped, 'Right-click must copy directly without showing a context menu or reaching PDF Reader handlers');
   assert.strictEqual(clipboardWrites[0], rightClickText, 'Right-click must copy only the selected substring');
-  assert(resultPanel.children[0].textContent.includes('已复制选中内容'), 'Right-click copy should report success in the status line');
+  assert(popupRoot.children[0].textContent.includes('已复制选中内容'), 'Right-click copy should report success in the status line');
   resultText.selectionStart = 0;
   resultText.selectionEnd = 0;
   let emptyRightClickPrevented = false;
@@ -278,7 +278,7 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   });
   assert(emptyRightClickPrevented, 'Right-click should not open a context menu when no text is selected');
   assert.strictEqual(clipboardWrites.length, 1, 'Right-click with no selection must not change the clipboard');
-  assert(resultPanel.children[0].textContent.includes('请先选中要复制的文字'), 'Right-click without a selection should explain how to use it');
+  assert(popupRoot.children[0].textContent.includes('请先选中要复制的文字'), 'Right-click without a selection should explain how to use it');
   assert.strictEqual(resultPanel.attributes.style.includes('overflow:visible'), true, 'Result wrapper must not clip the user-resized frame');
   assert.strictEqual(resultPanel.attributes.style.includes('max-height:190px'), false, 'Result wrapper must not impose the old fixed maximum height');
   assert.strictEqual(resultPanel.querySelectorAll('[data-zlai-resize]').length, 3, 'Invisible resize hit zones must remain available on the right edge, bottom edge, and lower-right corner');
@@ -309,8 +309,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(copyRow.style.display, 'flex', 'The lower Copy All row should appear only after the action returns a result');
 
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
-  assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
-  assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
+  assert.strictEqual(clipboardWrites.length, 2, 'Copy All should write one additional clipboard payload after right-click copy');
+  assert.strictEqual(clipboardWrites[1], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
   assert(popupRoot.children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
   // The Merriam-Webster website action belongs in a compact top-right header.
   prefs['extensions.zotero.localAIDictionary.mwDictionaryKey'] = 'smoke-test-key';
