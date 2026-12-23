@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.23');
+assert.strictEqual(manifest.version, '0.1.24');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -32,6 +32,11 @@ class FakeElement {
     this.listeners = {};
     this.style = {};
     this.textContent = '';
+    this.value = '';
+    this.readOnly = false;
+    this.rows = 0;
+    this.wrap = '';
+    this.spellcheck = true;
   }
   setAttribute(k, v) { this.attributes[k] = String(v); }
   getAttribute(k) { return this.attributes[k] || null; }
@@ -43,6 +48,7 @@ class FakeElement {
       for (const child of node.children) {
         if (selector === 'button[data-zlai-action]' && child.tagName === 'button' && child.attributes['data-zlai-action']) found.push(child);
         if (selector === 'button[data-zlai-copy-all]' && child.tagName === 'button' && child.attributes['data-zlai-copy-all']) found.push(child);
+        if (selector === 'textarea[data-zlai-result-text]' && child.tagName === 'textarea' && child.attributes['data-zlai-result-text']) found.push(child);
         visit(child);
       }
     };
@@ -115,14 +121,23 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   await new Promise(resolve => setTimeout(resolve, 0));
   const resultPanel = appended[0].children.find(child => child.className === 'zlai-result');
   const resultText = resultPanel.children.find(child => child.className === 'zlai-result-text');
-  assert(resultText && resultText.textContent.includes('a unit of language'), 'Dictionary result text should render as selectable text');
-  assert(resultPanel.attributes.style.includes('user-select:text'), 'Result panel should explicitly allow text selection');
-  assert(resultText.attributes.style.includes('user-select:text'), 'Result body should explicitly allow partial text selection');
+  assert(resultText && resultText.tagName === 'textarea', 'Dictionary result body must use a native textarea control');
+  assert(resultText.readOnly && resultText.attributes.readonly === 'readonly', 'Result textarea must be read-only but focusable/selectable');
+  assert(resultText.value.includes('a unit of language'), 'Dictionary result text should be placed in the textarea value');
+  assert.strictEqual(resultText.wrap, 'soft', 'Result textarea should wrap long lines');
+  assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
+  assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
+  assert(resultText.attributes.style.includes('-moz-user-select:text') && resultText.attributes.style.includes('user-select:text'), 'Result textarea should explicitly allow native text selection');
+  assert.deepStrictEqual(['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'].filter(type => typeof resultText.listeners[type] === 'function').length, 6, 'Mouse gestures must be handled on the textarea without cancelling native selection');
+  let mouseDownPropagationStopped = false;
+  resultText.listeners.mousedown({ stopPropagation() { mouseDownPropagationStopped = true; } });
+  assert(mouseDownPropagationStopped, 'Textarea mouse selection gestures should not bubble into PDF Reader selection handlers');
+  assert.strictEqual(resultPanel.attributes.style.includes('overflow:auto'), true, 'Result panel should remain bounded and scrollable');
   const copyRow = appended[0].children.find(child => child.children && child.children.includes(copyAllButtons[0]));
   assert.strictEqual(copyRow.style.display, 'flex', 'Copy All should appear after output is rendered');
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
   assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
-  assert.strictEqual(clipboardWrites[0], resultText.textContent, 'Copy All should copy only the output body, not the logo or auxiliary UI');
+  assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
   assert(appended[0].children[2].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
   const appended2 = [];
   readerHandlers.get('renderTextSelectionPopup')({ params: { text: 'Second selected text.' }, reader: {}, doc, append: (node) => appended2.push(node) });
