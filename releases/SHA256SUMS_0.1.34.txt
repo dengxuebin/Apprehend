@@ -1,0 +1,1 @@
+68c6c54aa4441c4cd63e684c62d3df9ce1bfa88bb9c912e5304bdc00569e28aa  ZoteroPlugin_0134.xpi
