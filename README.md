@@ -1,6 +1,6 @@
 # Z_LAD — Zotero Local AI & Dictionary
 
-**Current release: 0.1.30** · Zotero 7–10 · Restartless plugin
+**Current release: 0.1.31** · Zotero 7–10 · Restartless plugin
 
 Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection workflow.
 
@@ -9,8 +9,16 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 - **Dictionaries:** Youdao webpage lookup, The Free Dictionary, and separate Merriam-Webster Collegiate Dictionary / Collegiate Thesaurus integrations.
 - **Local AI:** llama.cpp `llama.exe` / `llama-server.exe` with separate GGUF models and ports for paragraph translation and paragraph summary.
 - **Themes:** One Dark Pro, Dracula Official, and **GitHub Theme** (GitHub Dark-inspired). The selected theme is applied to the preferences pane and independent selection window.
-- **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window. The compact window opens to the right or left of Zotero's native selection popup, choosing the side with enough free screen space.
+- **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window. The compact window re-measures Zotero's native selection popup and repositions itself beside it on every new selection, choosing the side with enough free screen space.
 - **Existing settings preserved:** upgrades retain the add-on ID, preference keys, API keys, local model paths, ports, and model parameters.
+
+## 0.1.31 — Reposition on Every Selection
+
+- Recalculates the native `.selection-popup` screen bounds every time text is selected, including when the existing Z_LAD window is reused.
+- Moves the already-open Z_LAD window beside the popup's new location instead of leaving it at the position from the first selection.
+- Preserves the user's current window size whenever that size fits; reduces it only when the available side space requires it to avoid overlap.
+- If Zotero has not exposed measurable popup bounds for a reused window, keeps the last known safe position rather than jumping to a guessed screen edge.
+- Adds a regression test that moves the native popup between consecutive selections and verifies that Z_LAD follows it without opening a duplicate window.
 
 ## 0.1.30 — Side-by-Side Selection Window
 
@@ -83,7 +91,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## Install
 
-1. Download `ZoteroPlugin_0130.xpi` from the `releases/` folder or the GitHub Releases page.
+1. Download `ZoteroPlugin_0131.xpi` from the `releases/` folder or the GitHub Releases page.
 2. In Zotero, open **Tools → Plugins**.
 3. Open the gear menu and choose **Install Add-on From File…**.
 4. Select the XPI and restart Zotero.
@@ -104,7 +112,7 @@ npm run test:smoke
 python build.py
 ```
 
-The build script creates `dist/ZoteroPlugin_0130.xpi` and runs package-level validation.
+The build script creates `dist/ZoteroPlugin_0131.xpi` and runs package-level validation.
 
 ## Project layout
 
@@ -113,11 +121,11 @@ The build script creates `dist/ZoteroPlugin_0130.xpi` and runs package-level val
 - `defaults/`: default Zotero preferences.
 - `tests/`: automated smoke tests.
 - `releases/`: installable XPI and versioned release/source archives.
-- `RELEASE_NOTES_0.1.30.md`: this release's changes and validation scope.
+- `RELEASE_NOTES_0.1.31.md`: this release's changes and validation scope.
 
 ## Validation scope
 
-GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.30. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior and native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
+GitHub Actions runs the full smoke-test suite, XPI build, and byte-for-byte reproducibility check for 0.1.31. Automated tests verify the read-only textarea, compact bounded result area, toolbar placement, standalone window behavior, repositioning after consecutive selections, native window resizing, and the separate Copy All row and payload. A live end-to-end interaction test inside Zotero on Windows is still required to confirm final layout and mouse-drag selection in the user's actual Reader window.
 
 ## License
 
