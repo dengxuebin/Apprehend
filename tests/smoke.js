@@ -2,7 +2,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const manifest = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', 'manifest.json'), 'utf8'));
-assert.strictEqual(manifest.version, '0.1.34');
+assert.strictEqual(manifest.version, '0.1.35');
 assert.strictEqual(manifest.applications.zotero.strict_min_version, '7.0');
 assert.strictEqual(manifest.applications.zotero.strict_max_version, '10.0.*');
 assert.strictEqual(typeof manifest.applications.zotero.update_url, 'string');
@@ -42,6 +42,8 @@ class FakeElement {
     this.style = {};
     this.textContent = '';
     this.value = '';
+    this.selectionStart = 0;
+    this.selectionEnd = 0;
     this.readOnly = false;
     this.rows = 0;
     this.wrap = '';
@@ -251,10 +253,32 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(resultText.spellcheck, false, 'Result textarea should not show spellcheck marks');
   assert(resultText.attributes['aria-label'].includes('Ctrl+C'), 'Result textarea should explain partial copy behavior to assistive technology');
   assert(resultText.attributes.style.includes('-moz-user-select:text') && resultText.attributes.style.includes('user-select:text'), 'Result textarea should explicitly allow native text selection');
-  assert.deepStrictEqual(['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick'].filter(type => typeof resultText.listeners[type] === 'function').length, 6, 'Mouse gestures must be handled on the textarea without cancelling native selection');
+  assert.deepStrictEqual(['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu'].filter(type => typeof resultText.listeners[type] === 'function').length, 7, 'Selection gestures and right-click copy must be handled on the textarea');
   let mouseDownPropagationStopped = false;
   resultText.listeners.mousedown({ stopPropagation() { mouseDownPropagationStopped = true; } });
   assert(mouseDownPropagationStopped, 'Textarea mouse selection gestures should not bubble into PDF Reader selection handlers');
+  const rightClickText = 'unit';
+  resultText.selectionStart = resultText.value.indexOf(rightClickText);
+  resultText.selectionEnd = resultText.selectionStart + rightClickText.length;
+  let contextMenuPrevented = false;
+  let contextMenuPropagationStopped = false;
+  resultText.listeners.contextmenu({
+    preventDefault() { contextMenuPrevented = true; },
+    stopPropagation() { contextMenuPropagationStopped = true; },
+  });
+  assert(contextMenuPrevented && contextMenuPropagationStopped, 'Right-click must copy directly without showing a context menu or reaching PDF Reader handlers');
+  assert.strictEqual(clipboardWrites[0], rightClickText, 'Right-click must copy only the selected substring');
+  assert(popupRoot.children[0].textContent.includes('已复制选中内容'), 'Right-click copy should report success in the status line');
+  resultText.selectionStart = 0;
+  resultText.selectionEnd = 0;
+  let emptyRightClickPrevented = false;
+  resultText.listeners.contextmenu({
+    preventDefault() { emptyRightClickPrevented = true; },
+    stopPropagation() {},
+  });
+  assert(emptyRightClickPrevented, 'Right-click should not open a context menu when no text is selected');
+  assert.strictEqual(clipboardWrites.length, 1, 'Right-click with no selection must not change the clipboard');
+  assert(popupRoot.children[0].textContent.includes('请先选中要复制的文字'), 'Right-click without a selection should explain how to use it');
   assert.strictEqual(resultPanel.attributes.style.includes('overflow:visible'), true, 'Result wrapper must not clip the user-resized frame');
   assert.strictEqual(resultPanel.attributes.style.includes('max-height:190px'), false, 'Result wrapper must not impose the old fixed maximum height');
   assert.strictEqual(resultPanel.querySelectorAll('[data-zlai-resize]').length, 3, 'Invisible resize hit zones must remain available on the right edge, bottom edge, and lower-right corner');
@@ -285,8 +309,8 @@ vm.runInNewContext(fs.readFileSync(require('path').join(__dirname, '..', 'conten
   assert.strictEqual(copyRow.style.display, 'flex', 'The lower Copy All row should appear only after the action returns a result');
 
   copyAllButtons[0].listeners.click({ preventDefault() {}, stopPropagation() {} });
-  assert.strictEqual(clipboardWrites.length, 1, 'Copy All should write one clipboard payload');
-  assert.strictEqual(clipboardWrites[0], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
+  assert.strictEqual(clipboardWrites.length, 2, 'Copy All should write one additional clipboard payload after right-click copy');
+  assert.strictEqual(clipboardWrites[1], resultText.value, 'Copy All should copy only the output body, not the logo or auxiliary UI');
   assert(popupRoot.children[0].textContent.includes('已复制全部内容'), 'Copy feedback should be shown in the status line');
   // The Merriam-Webster website action belongs in a compact top-right header.
   prefs['extensions.zotero.localAIDictionary.mwDictionaryKey'] = 'smoke-test-key';
