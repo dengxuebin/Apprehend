@@ -3,7 +3,7 @@ name: Z_LAD 0.1.33 Side-by-Side Selection Window CI
 on:
   push:
     branches:
-      - feature/0.1.33-collapse-until-action
+      - feature/0.1.33-result-area-cleanup
       - main
   pull_request:
     branches:
