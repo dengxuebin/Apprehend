@@ -123,10 +123,33 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
 (async () => {
   await context.LocalAIDictionary.startup();
   const appended = [];
+  const popupWindow = new FakeElement('window');
+  popupWindow.outerWidth = 760;
+  popupWindow.outerHeight = 620;
+  popupWindow.closed = false;
+  popupWindow.resizeTo = (width, height) => { popupWindow.outerWidth = width; popupWindow.outerHeight = height; };
+  popupWindow.focus = () => {};
+  popupWindow.close = () => { popupWindow.closed = true; };
+  const popupHost = new FakeElement('div');
+  popupWindow.document = {
+    createElement: (tag) => new FakeElement(tag),
+    defaultView: popupWindow,
+    getElementById(id) { return id === 'zlai-popup-host' ? popupHost : null; },
+  };
+  const parentWindow = {
+    openDialog(url, name, features, args) {
+      assert(url.endsWith('/popup.xhtml'));
+      assert(features.includes('dialog=no') && features.includes('resizable=yes'));
+      args.wrappedJSObject.onReady(popupWindow);
+      return popupWindow;
+    },
+  };
   const doc = {createElement: (tag) => new FakeElement(tag)};
-  readerHandlers.get('renderTextSelectionPopup')({params:{annotation:{text:'word'}}, reader:{}, doc, append:(node)=>appended.push(node)});
-  assert.strictEqual(appended.length, 1);
-  const popup = appended[0];
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'word'}}, reader:{_window:parentWindow}, doc, append:(node)=>appended.push(node),
+  });
+  assert.strictEqual(appended.length, 0, 'Full selection UI must not be appended into Zotero shared popup');
+  let popup = popupHost.children[0];
   const buttons = popup.querySelectorAll('button[data-zlai-action]');
   assert.deepStrictEqual(buttons.map(b=>b.getAttribute('data-zlai-action')), ['youdao','free','mw','translate','summarize']);
 
@@ -138,7 +161,7 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
     const result = allNodes(targetPopup).find(n=>n.className==='zlai-result');
     return nodeText(result);
   }
-  async function click(action) { return clickPopup(popup, action); }
+  async function click(action) { return clickPopup(popupHost.children[0], action); }
   const youdao = await click('youdao');
     assert(youdao.includes('词语；单词'), 'Youdao no-key HTML extraction should return definitions');
   assert(calls.some(c=>c.url.startsWith('https://www.youdao.com/w/')), 'Youdao should use webpage endpoint');
@@ -159,9 +182,10 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
   // dictionaryapi.dev may lag behind the live Wiktionary entry. HTTP 404 is a
   // no-entry signal for that API, so the add-on falls back to Wiktionary's
   // structured definition endpoint instead of reporting a network failure.
-  const fallbackPopupNodes = [];
-  readerHandlers.get('renderTextSelectionPopup')({params:{annotation:{text:'neuroscientific'}}, reader:{}, doc, append:(node)=>fallbackPopupNodes.push(node)});
-  const fallbackPopup = fallbackPopupNodes[0];
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'neuroscientific'}}, reader:{_window:parentWindow}, doc,
+  });
+  const fallbackPopup = popupHost.children[0];
   const fallbackResult = await clickPopup(fallbackPopup, 'free');
   assert(fallbackResult.includes('主词典未收录此词'), 'The fallback result should explain why a secondary lookup was used without exposing API details');
   assert(!fallbackResult.includes('网络请求失败') && !fallbackResult.includes('请检查网络连接'), 'A dictionaryapi.dev HTTP 404 must not be mislabeled as a network failure');
@@ -172,20 +196,24 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
 
   // A query whose API response carries a different headword must never display that other word's definitions.
   wrongFreeHeadword = true;
-  const wrongPopupNodes = [];
-  readerHandlers.get('renderTextSelectionPopup')({params:{annotation:{text:'mediation'}}, reader:{}, doc, append:(node)=>wrongPopupNodes.push(node)});
-  const wrongPopup = wrongPopupNodes[0];
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'mediation'}}, reader:{_window:parentWindow}, doc,
+  });
+  const wrongPopup = popupHost.children[0];
   const wrongResult = await clickPopup(wrongPopup, 'free');
   assert(wrongResult.includes('词头校验失败') && wrongResult.includes('mediation') && wrongResult.includes('mindfulness'), 'Mismatched API headwords must be rejected with both requested and returned words');
   assert(!wrongResult.includes('Awareness; inclination'), 'Mismatched mindfulness definitions must not be displayed for mediation');
   wrongFreeHeadword = false;
 
   // A slower previous query must not overwrite the result of a more recent selection in the same Reader.
-  const oldPopupNodes = [];
-  readerHandlers.get('renderTextSelectionPopup')({params:{annotation:{text:'mindfulness'}}, reader:{}, doc, append:(node)=>oldPopupNodes.push(node)});
-  const newPopupNodes = [];
-  readerHandlers.get('renderTextSelectionPopup')({params:{annotation:{text:'mediation'}}, reader:{}, doc, append:(node)=>newPopupNodes.push(node)});
-  const oldPopup = oldPopupNodes[0], newPopup = newPopupNodes[0];
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'mindfulness'}}, reader:{_window:parentWindow}, doc,
+  });
+  const oldPopup = popupHost.children[0];
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'mediation'}}, reader:{_window:parentWindow}, doc,
+  });
+  const newPopup = popupHost.children[0];
   const oldButton = oldPopup.querySelectorAll('button[data-zlai-action]').find(b=>b.getAttribute('data-zlai-action')==='free');
   oldButton.listeners.click({preventDefault(){},stopPropagation(){}});
   const newResult = await clickPopup(newPopup, 'free');
@@ -195,11 +223,16 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
   assert(oldStatus.includes('查询已被更新的选词操作取代'), 'Late responses from an older query should be discarded');
   assert(!launchedURLs.length);
 
+  // The standalone window is reused; explicitly select the MW fixture headword
+  // before checking the official-entry link destination.
+  readerHandlers.get('renderTextSelectionPopup')({
+    params:{annotation:{text:'word'}}, reader:{_window:parentWindow}, doc,
+  });
   const mw = await click('mw');
   assert(mw.includes('a unit of language') && mw.includes('同义词'), 'MW should combine independently returned dictionary and thesaurus data');
   assert(!mw.startsWith('Merriam-Webster:'), 'Redundant pre-Collegiate Dictionary header should be removed');
   assert(mw.includes('【Collegiate Dictionary】'), 'Merriam-Webster result should begin with the product section heading');
-  const mwLogo = allNodes(popup).find(n => n.tagName === 'img');
+  const mwLogo = allNodes(popupHost.children[0]).find(n => n.tagName === 'img');
   assert(mwLogo, 'Merriam-Webster result should retain the official logo required by API brand guidelines');
   assert.strictEqual(mwLogo.alt, '', 'Logo must not expose the wrapped Merriam-Webster alt text');
   assert.strictEqual(typeof mwLogo.onerror, 'function', 'Failed logo image should be hidden');
@@ -211,7 +244,7 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
   assert(mw.includes('补充例句（API suppl.examples）') && mw.includes('the word appeared in the report'), 'MW parser should include supplemental examples from the documented API field');
   assert(mw.includes('出版物引文与出处（API quotes）') && mw.includes('Jane Writer') && mw.includes('Language Quarterly') && mw.includes('2021'), 'MW parser should include cited quotations and attribution fields');
   assert(mw.includes('API 不提供官网的 “Recent Examples on the Web” 栏目'), 'Popup should disclose that Recent Examples on the Web is not part of the documented API response');
-  const webLink = allNodes(popup).find(n => n.attributes && n.attributes['data-zlai-mw-web-link'] === 'true');
+  const webLink = allNodes(popupHost.children[0]).find(n => n.attributes && n.attributes['data-zlai-mw-web-link'] === 'true');
   assert(webLink && webLink.listeners.click, 'MW popup should provide a link to the full official entry for website-only recent examples');
   webLink.listeners.click({preventDefault(){},stopPropagation(){}});
   assert(launchedURLs.includes('https://www.merriam-webster.com/dictionary/word'), 'MW recent examples link should open the official entry page only on user click');
@@ -247,5 +280,6 @@ vm.runInNewContext(mainSource, context, {filename:'content/main.js'});
   assert(!timeoutResult.includes('网络请求失败'), 'Local inference timeout must not be mislabeled as a generic network failure');
 
   await context.LocalAIDictionary.shutdown();
+  assert.strictEqual(popupWindow.closed, true, 'Service test shutdown should close the standalone window');
   console.log('Service smoke test passed: Youdao no-key, zotero-pdf-translate-compatible Wiktionary API, official Wiktionary definition fallback for missing API entries, hidden source/license metadata, headword mismatch guard, stale async lookup suppression, Merriam-Webster supplemental examples, attributed quotations, Recent Examples website link, and local models.');
 })().catch(error=>{console.error(error);process.exit(1);});
