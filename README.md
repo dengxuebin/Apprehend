@@ -1,6 +1,6 @@
 # Z_LAD — Zotero Local AI & Dictionary
 
-**Current release: 0.1.35** · Zotero 7–10 · Restartless plugin
+**Current release: 0.1.36** · Zotero 7–10 · Restartless plugin
 
 Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization, and selectable interface themes to the Zotero PDF reader selection workflow.
 
@@ -12,11 +12,17 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 - **Copying results:** Dictionary and AI output is shown in a native read-only text area that can be resized horizontally and vertically. Click the text, drag to select part of it, and press `Ctrl+C`; five action buttons sit above the result and **复制全部** sits below it in an independent floating window. The compact window initially shows only the five action buttons and status line; the lower result area stays hidden until an action button is pressed. It then expands to show the result, and collapses again on the next text selection. The output area has a borderless appearance, and the Merriam-Webster **官网释义** link sits at its upper-right corner.
 - **Existing settings preserved:** upgrades retain the add-on ID, preference keys, API keys, local model paths, ports, and model parameters.
 
+## 0.1.36 — Fix Right-Click Copy in Firefox/Zotero
+
+- Captures the selected text on right-button `pointerdown` / `mousedown`, before Firefox can move the caret and collapse the textarea selection.
+- Copies the captured substring when the subsequent `contextmenu` event arrives; the context menu remains suppressed.
+- If there was no selection at the start of the right-click, the clipboard remains unchanged and the status line prompts the user to select text first.
+- Keeps standard `Ctrl+C`, the separate **复制全部** button, the five-button toolbar, and all saved preferences unchanged.
+
 ## 0.1.35 — Direct Right-Click Copy
 
-- Selecting part of the result text and right-clicking now copies only that selected text immediately.
-- No right-click context menu is displayed in the result text area. When no text is selected, the clipboard is left unchanged and the status line prompts the user to select text first.
-- Keeps standard `Ctrl+C` and the separate **复制全部** button unchanged.
+- Introduced direct right-click copying of the selected substring without opening a context menu.
+- This release's implementation read the live selection too late on some Firefox/Zotero interactions; the 0.1.36 fix snapshots it before the browser's default right-click action.
 
 ## 0.1.34 — Remove the Merriam-Webster API Note
 
@@ -120,7 +126,7 @@ Z_LAD adds dictionary lookup, local GGUF paragraph translation and summarization
 
 ## Install
 
-1. Download `ZoteroPlugin_0135.xpi` from the `releases/` folder or the GitHub Releases page.
+1. Download `ZoteroPlugin_0136.xpi` from the `releases/` folder or the GitHub Releases page.
 2. In Zotero, open **Tools → Plugins**.
 3. Open the gear menu and choose **Install Add-on From File…**.
 4. Select the XPI and restart Zotero.
@@ -150,7 +156,7 @@ The build script creates `dist/ZoteroPlugin_0135.xpi` and runs package-level val
 - `defaults/`: default Zotero preferences.
 - `tests/`: automated smoke tests.
 - `releases/`: installable XPI and versioned release/source archives.
-- `RELEASE_NOTES_0.1.35.md`: this release's changes and validation scope.
+- `RELEASE_NOTES_0.1.36.md`: this release's changes and validation scope.
 
 ## Validation scope
 
