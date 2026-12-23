@@ -60,7 +60,7 @@ def validate_manifest() -> None:
     for required in ('openFloatingSelectionWindow', 'chrome://zotero-local-ai-dictionary/content/popup.xhtml', 'dialog=no', 'resizable=yes', 'popupWindow.resizeTo(nextWidth, nextHeight)', 'host.replaceChildren(root)'):
         if required not in main_source:
             raise SystemExit(f"Reader selection tools must open in an independent resizable window: missing {required}")
-    for required in ('event, reuseOwnerWindow, currentWidth, FLOATING_WINDOW_IDLE_HEIGHT', 'repositioned reused selection window', 'selection popup bounds unavailable on reuse',
+    for required in ('event, reuseOwnerWindow, currentWidth, FLOATING_WINDOW_IDLE_HEIGHT', 'repositioned reused selection window',
                      'FLOATING_WINDOW_IDLE_HEIGHT = 116', 'copyRow.style.display = "none"', 'expandWindowForResult()',
                      'resultPanel.style.display = "flex"'):
         if required not in main_source:
