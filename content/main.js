@@ -518,8 +518,10 @@ var LocalAIDictionary = (function () {
 
   const FLOATING_WINDOW_DEFAULT_WIDTH = 560;
   const FLOATING_WINDOW_DEFAULT_HEIGHT = 360;
+  const FLOATING_WINDOW_IDLE_HEIGHT = 116;
   const FLOATING_WINDOW_MIN_WIDTH = 320;
   const FLOATING_WINDOW_MIN_HEIGHT = 180;
+  let floatingSelectionExpandedHeight = FLOATING_WINDOW_DEFAULT_HEIGHT;
   const FLOATING_WINDOW_SCREEN_MARGIN = 12;
   const FLOATING_WINDOW_GAP = 12;
 
@@ -744,9 +746,14 @@ var LocalAIDictionary = (function () {
           const reuseOwnerWindow = (event && event.reader && event.reader._window) ||
             (typeof Zotero.getMainWindow === "function" ? Zotero.getMainWindow() : null);
           const currentWidth = Number(floatingSelectionWindow.outerWidth) || FLOATING_WINDOW_DEFAULT_WIDTH;
-          const currentHeight = Number(floatingSelectionWindow.outerHeight) || FLOATING_WINDOW_DEFAULT_HEIGHT;
+          const currentHeight = Number(floatingSelectionWindow.outerHeight) || FLOATING_WINDOW_IDLE_HEIGHT;
+          // Remember the expanded result height before returning to the compact
+          // toolbar-only state for the next text selection.
+          if (currentHeight > FLOATING_WINDOW_IDLE_HEIGHT + 8) {
+            floatingSelectionExpandedHeight = currentHeight;
+          }
           const placement = getFloatingWindowPlacement(
-            event, reuseOwnerWindow, currentWidth, currentHeight
+            event, reuseOwnerWindow, currentWidth, FLOATING_WINDOW_IDLE_HEIGHT
           );
           // If Zotero has not exposed a measurable selection popup yet, keep
           // the last known safe position instead of jumping to a guessed edge.
@@ -768,7 +775,7 @@ var LocalAIDictionary = (function () {
         } catch (error) {
           log("reposition reused selection window failed", error && error.stack ? error.stack : errorMessage(error));
         }
-        renderSelectionPanel(floatingSelectionWindow, floatingSelectionText);
+        renderSelectionPanel(floatingSelectionWindow, floatingSelectionText, event);
       }
       try { floatingSelectionWindow.focus(); } catch (_) {}
       return floatingSelectionWindow;
@@ -778,7 +785,9 @@ var LocalAIDictionary = (function () {
       (typeof Zotero.getMainWindow === "function" ? Zotero.getMainWindow() : null);
     const popupURL = "chrome://zotero-local-ai-dictionary/content/popup.xhtml";
     const windowName = "zlad-selection-result-window";
-    const placement = getFloatingWindowPlacement(event, ownerWindow);
+    const placement = getFloatingWindowPlacement(
+      event, ownerWindow, FLOATING_WINDOW_DEFAULT_WIDTH, FLOATING_WINDOW_IDLE_HEIGHT
+    );
     const windowFeatures = "chrome,titlebar,close,resizable=yes,dependent=yes,dialog=no," +
       "width=" + placement.width + ",height=" + placement.height +
       ",left=" + placement.left + ",top=" + placement.top;
@@ -795,7 +804,7 @@ var LocalAIDictionary = (function () {
           if (typeof popupWindow.moveTo === "function") {
             popupWindow.moveTo(placement.left, placement.top);
           }
-          renderSelectionPanel(popupWindow, floatingSelectionText);
+          renderSelectionPanel(popupWindow, floatingSelectionText, event);
           popupWindow.focus();
         } catch (error) {
           log("standalone selection window render failed", error && error.stack ? error.stack : errorMessage(error));
@@ -828,7 +837,7 @@ var LocalAIDictionary = (function () {
     return popupWindow;
   }
 
-  function renderSelectionPanel(popupWindow, selectedText) {
+  function renderSelectionPanel(popupWindow, selectedText, selectionEvent) {
     try {
       const doc = popupWindow && popupWindow.document;
       const host = doc && doc.getElementById("zlai-popup-host");
@@ -902,7 +911,8 @@ var LocalAIDictionary = (function () {
       // Copy All has its own row below the resizable output and appears only
       // after a result (or an error message) is available.
       const copyRow = doc.createElement("div");
-      copyRow.setAttribute("style", "display:flex;justify-content:center;align-items:center;width:100%;padding:2px 0;");
+      copyRow.setAttribute("style", "display:none;justify-content:center;align-items:center;width:100%;padding:2px 0;");
+      copyRow.style.display = "none";
       root.appendChild(copyRow);
 
       const copyAllButton = doc.createElement("button");
@@ -937,20 +947,49 @@ var LocalAIDictionary = (function () {
       const buttons = Array.from(root.querySelectorAll("button[data-zlai-action]"));
       buttons.forEach((button) => { button.disabled = !selectedText; });
 
+      function expandWindowForResult() {
+        try {
+          const ownerWindow = (selectionEvent && selectionEvent.reader && selectionEvent.reader._window) ||
+            (typeof Zotero.getMainWindow === "function" ? Zotero.getMainWindow() : null);
+          const currentWidth = Number(popupWindow && popupWindow.outerWidth) || FLOATING_WINDOW_DEFAULT_WIDTH;
+          const targetHeight = Math.max(FLOATING_WINDOW_DEFAULT_HEIGHT, floatingSelectionExpandedHeight);
+          const placement = getFloatingWindowPlacement(
+            selectionEvent, ownerWindow, currentWidth, targetHeight
+          );
+          if (popupWindow && typeof popupWindow.resizeTo === "function") {
+            popupWindow.resizeTo(placement.width, placement.height);
+          }
+          if (popupWindow && typeof popupWindow.moveTo === "function") {
+            popupWindow.moveTo(placement.left, placement.top);
+          }
+          floatingSelectionExpandedHeight = placement.height;
+          log("expanded result area after action click; size=" + placement.width + "x" +
+            placement.height + "; position=" + placement.left + "," + placement.top +
+            "; placement=" + placement.side);
+        } catch (error) {
+          log("could not expand result area after action click", error && error.stack ? error.stack : errorMessage(error));
+        }
+      }
+
       async function runAction(action) {
         if (busy || !selectedText) return;
         const isDictionaryAction = action === "youdao" || action === "free" || action === "mw";
         const lookupSequence = isDictionaryAction ? ++latestDictionaryLookupSequence : 0;
         busy = true;
         buttons.forEach((button) => (button.disabled = true));
-        resultPanel.style.display = "none";
-        resultPanel.textContent = "";
-        copyAllButton.style.display = "none";
         currentResultText = "";
+        copyAllButton.style.display = "none";
+        copyRow.style.display = "none";
+        expandWindowForResult();
+        resultPanel.style.display = "flex";
+        resultPanel.replaceChildren();
+        const pending = doc.createElement("div");
+        pending.textContent = actionLabel(action) + "：正在查询…";
+        pending.setAttribute("style", "font-size:12px;color:" + theme.muted + ";text-align:center;padding:12px;");
+        resultPanel.appendChild(pending);
         status.textContent = actionLabel(action) + "：正在查询…";
         try {
           log("action started: " + action + "; selectedTextLength=" + selectedText.length);
-          resultPanel.replaceChildren();
           const result = await performAction(action, selectedText);
           if (isDictionaryAction && lookupSequence !== latestDictionaryLookupSequence) {
             log("discarded stale dictionary response: action=" + action + "; sequence=" + lookupSequence);
@@ -999,6 +1038,7 @@ var LocalAIDictionary = (function () {
             resultPanel.appendChild(websiteButton);
           }
           resultPanel.style.display = "flex";
+          copyRow.style.display = currentResultText ? "flex" : "none";
           copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：完成";
         } catch (error) {
@@ -1011,6 +1051,7 @@ var LocalAIDictionary = (function () {
           resultPanel.replaceChildren();
           mountResultText(currentResultText);
           resultPanel.style.display = "flex";
+          copyRow.style.display = currentResultText ? "flex" : "none";
           copyAllButton.style.display = currentResultText ? "inline-block" : "none";
           status.textContent = actionLabel(action) + "：失败";
         } finally {
