@@ -771,35 +771,35 @@ var LocalAIDictionary = (function () {
     }
   }
 
-  function createResultResizeHandles(doc, root, frame, theme) {
+  function createResultResizeHandles(doc, popupWindow, frame, theme) {
     const definitions = [
       {
-        axis: "x", edge: "right", label: "向右拖动以扩大或缩小显示框宽度",
+        axis: "x", edge: "right", label: "向右拖动以扩大或缩小独立窗口宽度",
         style: [
           "position:absolute", "z-index:3", "top:8px", "right:0", "bottom:18px",
-          "width:14px", "display:flex", "align-items:center", "justify-content:center",
+          "width:16px", "display:flex", "align-items:center", "justify-content:center",
           "cursor:ew-resize", "user-select:none", "touch-action:none",
           "background:linear-gradient(90deg, transparent 0%, " + theme.accent + " 50%, transparent 100%)",
-          "opacity:.55", "border-radius:4px",
+          "opacity:.7", "border-radius:4px",
         ].join(";"),
       },
       {
-        axis: "y", edge: "bottom", label: "向下拖动以扩大或缩小显示框高度",
+        axis: "y", edge: "bottom", label: "向下拖动以扩大或缩小独立窗口高度",
         style: [
           "position:absolute", "z-index:3", "left:8px", "right:18px", "bottom:0",
-          "height:14px", "display:flex", "align-items:center", "justify-content:center",
+          "height:16px", "display:flex", "align-items:center", "justify-content:center",
           "cursor:ns-resize", "user-select:none", "touch-action:none",
           "background:linear-gradient(180deg, transparent 0%, " + theme.accent + " 50%, transparent 100%)",
-          "opacity:.55", "border-radius:4px",
+          "opacity:.7", "border-radius:4px",
         ].join(";"),
       },
       {
-        axis: "both", edge: "corner", label: "拖动右下角同时调整宽度和高度",
+        axis: "both", edge: "corner", label: "拖动右下角同时调整窗口宽度和高度",
         style: [
           "position:absolute", "z-index:4", "right:0", "bottom:0",
-          "width:18px", "height:18px", "cursor:nwse-resize",
+          "width:20px", "height:20px", "cursor:nwse-resize",
           "user-select:none", "touch-action:none",
-          "background:linear-gradient(135deg, transparent 35%, " + theme.accent + " 36% 43%, transparent 44% 58%, " + theme.accent + " 59% 66%, transparent 67%)",
+          "background:linear-gradient(135deg, transparent 32%, " + theme.accent + " 33% 42%, transparent 43% 57%, " + theme.accent + " 58% 67%, transparent 68%)",
         ].join(";"),
       },
     ];
@@ -818,8 +818,8 @@ var LocalAIDictionary = (function () {
         event.stopPropagation();
         const startX = Number(event.clientX) || 0;
         const startY = Number(event.clientY) || 0;
-        const startWidth = readElementSize(root, "width", 520);
-        const startHeight = readElementSize(frame, "height", 180);
+        const startWidth = Math.max(620, Number(popupWindow && popupWindow.outerWidth) || 760);
+        const startHeight = Math.max(440, Number(popupWindow && popupWindow.outerHeight) || 620);
         let active = true;
         const finish = () => {
           if (!active) return;
@@ -834,14 +834,21 @@ var LocalAIDictionary = (function () {
           if (!active) return;
           const x = Number(moveEvent.clientX);
           const y = Number(moveEvent.clientY);
+          let nextWidth = startWidth;
+          let nextHeight = startHeight;
           if (definition.axis === "x" || definition.axis === "both") {
-            const nextWidth = Math.max(380, Math.round(startWidth + (Number.isFinite(x) ? x - startX : 0)));
-            root.style.width = nextWidth + "px";
-            root.style.maxWidth = "none";
+            nextWidth = Math.max(620, Math.round(startWidth + (Number.isFinite(x) ? x - startX : 0)));
           }
           if (definition.axis === "y" || definition.axis === "both") {
-            const nextHeight = Math.max(120, Math.round(startHeight + (Number.isFinite(y) ? y - startY : 0)));
-            frame.style.height = nextHeight + "px";
+            nextHeight = Math.max(440, Math.round(startHeight + (Number.isFinite(y) ? y - startY : 0)));
+          }
+          try {
+            if (!popupWindow || typeof popupWindow.resizeTo !== "function") {
+              throw new Error("独立窗口不支持 resizeTo。");
+            }
+            popupWindow.resizeTo(nextWidth, nextHeight);
+          } catch (error) {
+            log("resize standalone result window failed", safeErrorMessage(error));
           }
           if (typeof moveEvent.preventDefault === "function") moveEvent.preventDefault();
         };
@@ -853,19 +860,6 @@ var LocalAIDictionary = (function () {
       });
       return handle;
     });
-  }
-
-  function readElementSize(element, dimension, fallback) {
-    try {
-      if (element && typeof element.getBoundingClientRect === "function") {
-        const rect = element.getBoundingClientRect();
-        const value = Number(rect && rect[dimension]);
-        if (Number.isFinite(value) && value > 0) return value;
-      }
-    } catch (_) {}
-    const offset = Number(element && (dimension === "width" ? element.offsetWidth : element.offsetHeight));
-    if (Number.isFinite(offset) && offset > 0) return offset;
-    return fallback;
   }
 
   function makeSelectableResultField(doc, theme, value) {
@@ -882,11 +876,11 @@ var LocalAIDictionary = (function () {
     field.tabIndex = 0;
     field.value = String(value ?? "");
     field.setAttribute("style", [
-      "display:block", "width:100%", "height:100%", "min-width:0", "min-height:0",
+      "display:block", "width:100%", "height:100%", "min-width:0", "min-height:110px",
       "max-width:none", "max-height:none", "box-sizing:border-box",
       "padding:8px 22px 22px 8px", "border:1px solid " + theme.border,
       "border-radius:5px", "background:" + theme.surface, "color:" + theme.foreground,
-      "font:inherit", "line-height:1.45", "resize:none", "overflow:auto",
+      "font:inherit", "line-height:1.45", "resize:both", "overflow:auto",
       "-moz-user-select:text", "user-select:text", "cursor:text",
     ].join(";"));
 
@@ -1760,7 +1754,22 @@ var LocalAIDictionary = (function () {
   }
   async function onMainWindowUnload(win) {}
 
+  function closeFloatingSelectionWindow() {
+    const popupWindow = floatingSelectionWindow;
+    floatingSelectionWindow = null;
+    floatingSelectionWindowReady = false;
+    floatingSelectionText = "";
+    try {
+      if (popupWindow && !popupWindow.closed && typeof popupWindow.close === "function") {
+        popupWindow.close();
+      }
+    } catch (error) {
+      log("close standalone selection window failed", safeErrorMessage(error));
+    }
+  }
+
   async function shutdown(options) {
+    closeFloatingSelectionWindow();
     const appShutdown = !!(options && options.appShutdown);
     const preserveModels = !!(options && options.preserveModels) && !appShutdown;
     // During restartless upgrades, keep managed llama.cpp children alive and
