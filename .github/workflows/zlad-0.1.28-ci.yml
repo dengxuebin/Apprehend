@@ -3,7 +3,7 @@ name: Z_LAD 0.1.35 Direct Right-Click Copy CI
 on:
   push:
     branches:
-      - feature/0.1.35-remove-api-note
+      - feature/0.1.35-right-click-copy
       - main
   pull_request:
     branches:
