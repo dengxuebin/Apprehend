@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "ZoteroPlugin_0126.xpi"
+XPI_NAME = "ZoteroPlugin_0127.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "0.1.26":
-        raise SystemExit("manifest.json version must be 0.1.26")
+    if manifest.get("version") != "0.1.27":
+        raise SystemExit("manifest.json version must be 0.1.27")
     zotero = manifest.get("applications", {}).get("zotero", {})
     required = ("id", "update_url", "strict_min_version", "strict_max_version")
     missing = [key for key in required if not zotero.get(key)]
@@ -51,8 +51,11 @@ def validate_manifest() -> None:
         raise SystemExit("Do not add a separate Copy Selected button; native selection and Ctrl+C are required")
     if 'flex-wrap:nowrap' not in main_source or 'min-width:380px' not in main_source:
         raise SystemExit("Reader popup must keep all five action buttons in one compact horizontal toolbar")
-    if 'resize:both' not in main_source or 'height:160px' not in main_source:
-        raise SystemExit("Reader result textarea must support horizontal and vertical resizing")
+    for required in ('createResultResizeHandles', 'data-zlai-resize', 'mousemove', 'mouseup', 'root.style.width = nextWidth + "px"', 'frame.style.height = nextHeight + "px"'):
+        if required not in main_source:
+            raise SystemExit(f"Reader result must support manual mouse dragging on both axes: missing {required}")
+    if 'resize:both' in main_source:
+        raise SystemExit("Use explicit visible edge handles rather than relying on the native textarea resize grip")
     if 'max-height:190px' in main_source or 'max-height:150px' in main_source:
         raise SystemExit("Reader result textarea and wrapper must not retain the old fixed maximum height")
     preferences = (ROOT / "content" / "preferences.xhtml").read_text(encoding="utf-8")
