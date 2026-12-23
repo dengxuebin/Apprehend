@@ -1,0 +1,54 @@
+name: Z_LAD 0.1.23 CI
+
+on:
+  push:
+    branches:
+      - feature/copy-all-output-0.1.23
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run full smoke-test suite
+        run: npm run test:smoke
+
+      - name: Build installable XPI
+        run: python build.py
+
+      - name: Calculate SHA256
+        id: checksum
+        shell: bash
+        run: |
+          SHA256="$(sha256sum dist/ZoteroPlugin_0123.xpi | awk '{print $1}')"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "$SHA256  ZoteroPlugin_0123.xpi" | tee dist/SHA256SUMS.txt
+
+      - name: Upload XPI build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Z_LAD_0.1.23_XPI
+          path: |
+            dist/ZoteroPlugin_0123.xpi
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
