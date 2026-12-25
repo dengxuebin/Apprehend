@@ -1,0 +1,77 @@
+name: Apprehend 1.0.1 Zotero 11 Compatibility Build
+
+on:
+  push:
+    branches:
+      - zotero-11-compat-1.0.1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run full smoke-test suite
+        run: npm run test:smoke
+
+      - name: Build installable XPI
+        run: python build.py
+
+      - name: Verify reproducible XPI build
+        shell: bash
+        run: |
+          cp dist/Apprehend_1.0.1.xpi /tmp/Apprehend_1.0.1.first.xpi
+          python build.py
+          cmp --silent /tmp/Apprehend_1.0.1.first.xpi dist/Apprehend_1.0.1.xpi
+
+      - name: Verify XPI manifest and payload
+        run: |
+          python - <<'PY'
+          import json
+          from zipfile import ZipFile
+          path = "dist/Apprehend_1.0.1.xpi"
+          with ZipFile(path) as archive:
+              bad = archive.testzip()
+              if bad:
+                  raise SystemExit(f"XPI CRC failure: {bad}")
+              manifest = json.loads(archive.read("manifest.json"))
+              zotero = manifest["applications"]["zotero"]
+              assert manifest["version"] == "1.0.1"
+              assert zotero["strict_min_version"] == "7.0"
+              assert zotero["strict_max_version"] == "11.*"
+              required = {"manifest.json", "bootstrap.js", "prefs.js", "content/main.js"}
+              missing = required.difference(archive.namelist())
+              if missing:
+                  raise SystemExit(f"Missing XPI payload: {sorted(missing)}")
+          print("XPI manifest, compatibility range, payload and CRC verified.")
+          PY
+
+      - name: Calculate SHA256
+        shell: bash
+        run: |
+          sha256sum dist/Apprehend_1.0.1.xpi | tee dist/SHA256SUMS.txt
+
+      - name: Upload tested XPI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apprehend_1.0.1_XPI
+          path: |
+            dist/Apprehend_1.0.1.xpi
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
