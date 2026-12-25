@@ -1,8 +1,8 @@
 {
   "name": "apprehend-zotero",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
-  "description": "Apprehend 1.0 — Zotero dictionary and local AI paragraph tools.",
+  "description": "Apprehend 1.0.1 — Zotero dictionary and local AI paragraph tools.",
   "scripts": {
     "build": "python build.py",
     "test:smoke": "node tests/smoke.js && node tests/bootstrap-smoke.js && node tests/loader-smoke.js && node tests/service-smoke.js && node tests/model-launcher-smoke.js && node tests/preferences-smoke.js && node tests/restartless-lifecycle.js"
