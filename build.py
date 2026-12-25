@@ -3,7 +3,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-XPI_NAME = "Apprehend_1.0.0.xpi"
+XPI_NAME = "Apprehend_1.0.1.xpi"
 INCLUDE = ["manifest.json", "bootstrap.js", "prefs.js", "defaults", "content"]
 # Fixed ZIP metadata makes the same source tree produce a byte-identical XPI.
 REPRODUCIBLE_ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
@@ -29,8 +29,8 @@ def add_path(archive: ZipFile, path: Path, base: Path) -> None:
 def validate_manifest() -> None:
     import json
     manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "1.0.0":
-        raise SystemExit("manifest.json version must be 1.0.0")
+    if manifest.get("version") != "1.0.1":
+        raise SystemExit("manifest.json version must be 1.0.1")
     if manifest.get("name") != "Apprehend":
         raise SystemExit("manifest.json name must be Apprehend")
     popup_page = (ROOT / "content" / "popup.xhtml").read_text(encoding="utf-8")
