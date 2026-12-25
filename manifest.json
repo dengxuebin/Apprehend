@@ -1,14 +1,14 @@
 {
   "manifest_version": 2,
   "name": "Apprehend",
-  "version": "1.0.0",
-  "description": "Apprehend 1.0 — dictionary lookup and local AI paragraph translation and summarization for Zotero.",
+  "version": "1.0.1",
+  "description": "Apprehend 1.0.1 — dictionary lookup and local AI paragraph translation and summarization for Zotero.",
   "homepage_url": "https://github.com/dengxuebin/Apprehend",
   "applications": {
     "zotero": {
       "id": "zotero-local-ai-dictionary@openai.local",
       "strict_min_version": "7.0",
-      "strict_max_version": "10.0.*",
+      "strict_max_version": "11.*",
       "update_url": "https://raw.githubusercontent.com/dengxuebin/Apprehend/main/updates.json"
     }
   }
